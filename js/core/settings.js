@@ -1,5 +1,6 @@
 // 설정: settings 표에 { id: 키, value } 로 저장. 값이 없으면 기본값을 쓴다.
 import { DEFAULT_BYTE_RULE } from './bytes.js';
+import { DEFAULT_TYPOS, DEFAULT_BANNED } from './lint.js';
 
 export const DEFAULT_SETTINGS = {
   byteRule: { ...DEFAULT_BYTE_RULE },
@@ -11,6 +12,9 @@ export const DEFAULT_SETTINGS = {
   aiNoticeSeen: false,
   keywordChips: ['성실', '배려', '책임감', '리더십', '자기주도성', '협력', '창의성', '끈기', '공감', '정직'],
   copyMode: 'lines',      // lines | numbered
+  lintTypos: DEFAULT_TYPOS,   // [[틀린말, 바른말]]
+  lintBanned: DEFAULT_BANNED, // [[단어, 안내]]
+  lintStyle: true,            // 문체(~함) 검사
 };
 
 export function getSetting(store, key) {

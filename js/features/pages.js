@@ -1,4 +1,4 @@
-// 2단계 임시 화면들. 각 탭의 실제 기능은 다음 단계에서 이 자리를 채운다.
+// 동아리·행발·보관함 화면 연결과 ⚙️ 설정
 import { h } from '../ui/dom.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { applyTheme, getThemePref } from '../ui/chrome.js';
@@ -6,21 +6,16 @@ import { toast } from '../ui/toast.js';
 import { getSubjects } from '../core/subjects.js';
 import { subjectManager } from './subjects.js';
 import { accountCard } from './account.js';
+import { DEFAULT_SETTINGS } from '../core/settings.js';
+import { parsePairs, formatPairs } from '../core/lint.js';
+import { countBytes } from '../core/bytes.js';
+export { renderClub } from './club.js';
+export { renderHomeroom } from './homeroom.js';
+export { renderLibrary } from './library.js';
 
 function pageHead(title, sub) {
   return h('div.page-head', {}, h('div', {}, h('h2.page-title', {}, title), h('p.page-sub', {}, sub)));
 }
-
-function comingSoon(step, what) {
-  return h('div.card', {},
-    h('div.empty', {},
-      h('p.hand', {}, '준비 중이에요'),
-      h('p', {}, `${step}단계에서 ${what}을(를) 만들어요.`)));
-}
-
-export const renderClub = () => h('div', {}, pageHead('동아리', '활동 카드마다 문장 양식을 모아 두고 학생별로 조합해요.'), comingSoon(5, '동아리 작업대'));
-export const renderHomeroom = () => h('div', {}, pageHead('담임(행발)', '키워드 칩과 관찰 메모로 행동특성 및 종합의견을 짜요.'), comingSoon(5, '행발 작업대'));
-export const renderLibrary = () => h('div', {}, pageHead('문장 보관함', '내 보관함과 선생님들이 함께 쓰는 공용 보관함이에요.'), comingSoon(7, '문장 보관함'));
 
 /* ---------- ⚙️ 설정 (테마 + 백업) ---------- */
 export function renderSettings({ store, session }) {
@@ -76,6 +71,31 @@ export function renderSettings({ store, session }) {
   };
   drawShare();
 
+  /* ---- 바이트 규칙 ---- */
+  const rule = getSetting(store, 'byteRule');
+  const ruleSample = h('span.small.muted');
+  const drawSample = () => { ruleSample.textContent = `예: 「가나다 abc」 + 줄바꿈 = ${countBytes('가나다 abc\n', rule)}바이트`; };
+  drawSample();
+  const ruleInput = (key, label) => h('label.field', {},
+    h('span.field-label', {}, label),
+    h('input.input.num', { type: 'number', min: 0, max: 9, value: rule[key], 'aria-label': `${label} 바이트`,
+      oninput: (e) => { rule[key] = Math.max(0, Number(e.target.value) || 0); setSetting(store, 'byteRule', { ...rule }); drawSample(); } }));
+
+  /* ---- 자동 검사 목록 ---- */
+  const typoTa = h('textarea.textarea.small', { rows: 8, 'aria-label': '맞춤법 목록 (틀린말 → 바른말)' });
+  typoTa.value = formatPairs(getSetting(store, 'lintTypos'), ' → ');
+  typoTa.addEventListener('change', () => setSetting(store, 'lintTypos', parsePairs(typoTa.value, '→')));
+  const banTa = h('textarea.textarea.small', { rows: 8, 'aria-label': '기재 주의 낱말 목록 (낱말 | 안내)' });
+  banTa.value = formatPairs(getSetting(store, 'lintBanned'), ' | ');
+  banTa.addEventListener('change', () => setSetting(store, 'lintBanned', parsePairs(banTa.value, '|')));
+  const resetLists = () => {
+    if (!confirm('자동 검사 목록을 처음 상태로 되돌릴까요?')) return;
+    setSetting(store, 'lintTypos', DEFAULT_SETTINGS.lintTypos);
+    setSetting(store, 'lintBanned', DEFAULT_SETTINGS.lintBanned);
+    typoTa.value = formatPairs(DEFAULT_SETTINGS.lintTypos, ' → ');
+    banTa.value = formatPairs(DEFAULT_SETTINGS.lintBanned, ' | ');
+  };
+
   return h('div', {},
     pageHead('설정', '내 작업 환경을 맞춰요.'),
     h('div.grid-2', {},
@@ -83,7 +103,7 @@ export function renderSettings({ store, session }) {
         h('h3.card-title', { id: 'st-subj' }, h('span.hand', {}, '과목')),
         h('p.muted.small', {}, '가르치는 과목을 넣어요. 교과와 상관없이 쓸 수 있고, 한 과목을 학년·학기별로 나눠도 돼요(예: 국어1, 국어2).'),
         subjectManager(store, { onChange: drawShare })),
-      session && accountCard(session),
+      session && accountCard(session, store),
       h('section.card', { 'aria-labelledby': 'st-theme' },
         h('h3.card-title', { id: 'st-theme' }, h('span.hand', {}, '화면 테마')),
         h('div.row', { role: 'radiogroup', 'aria-label': '화면 테마' }, themeRadios)),
@@ -92,6 +112,26 @@ export function renderSettings({ store, session }) {
         h('div.grid-2', {}, limitInput('setuk', '세특'), limitInput('club', '동아리'), limitInput('homeroom', '행발')),
         h('h4.field-label', { style: { margin: '16px 0 4px' } }, '세특 「내 몫」 한도 (여러 선생님이 한 칸을 나눠 쓸 때, 0이면 쓰지 않음)'),
         shareBox),
+      h('section.card', { 'aria-labelledby': 'st-rule' },
+        h('h3.card-title', { id: 'st-rule' }, h('span.hand', {}, '바이트 계산 규칙')),
+        h('p.muted.small', {}, 'NEIS 기준: 한글 3, 영문·숫자·빈칸 1, 줄바꿈 2. NEIS 규칙이 바뀌면 여기서 고쳐요.'),
+        h('div.grid-2', {}, ruleInput('multi', '한글 등 한 글자'), ruleInput('ascii', '영문·숫자·빈칸'), ruleInput('newline', '줄바꿈')),
+        ruleSample),
+      h('section.card', { 'aria-labelledby': 'st-ai' },
+        h('h3.card-title', { id: 'st-ai' }, h('span.hand', {}, 'AI (Gemini)')),
+        h('p.muted.small', {}, 'API 키는 개인 스크립트의 스크립트 속성(GEMINI_API_KEY)에만 넣어요. 브라우저에는 저장하지 않아요.'),
+        h('label.field', {}, h('span.field-label', {}, '모델 이름 (비우면 개인 스크립트 기본값)'),
+          h('input.input', { value: getSetting(store, 'aiModel') || '', placeholder: '예: gemini-2.5-flash', 'aria-label': 'AI 모델 이름',
+            onchange: (e) => setSetting(store, 'aiModel', e.target.value.trim()) })),
+        h('label.row.small', {}, h('input', { type: 'checkbox', checked: !getSetting(store, 'aiNoticeSeen'), onchange: (e) => setSetting(store, 'aiNoticeSeen', !e.target.checked) }), ' AI를 쓰기 전 개인정보 안내 다시 보기')),
+      h('section.card', { 'aria-labelledby': 'st-lint', style: { gridColumn: '1 / -1' } },
+        h('h3.card-title', { id: 'st-lint' }, h('span.hand', {}, '자동 검사')),
+        h('p.muted.small', {}, '글을 쓰는 동안 밑줄로 알려 줘요. 목록은 한 줄에 하나씩 고칠 수 있어요. (칸을 벗어나면 저장)'),
+        h('label.row.small', {}, h('input', { type: 'checkbox', checked: getSetting(store, 'lintStyle') !== false, onchange: (e) => setSetting(store, 'lintStyle', e.target.checked) }), ' 문체 검사 (「~했다.」 → 「~함.」 권장, 끝 마침표)'),
+        h('div.grid-2', {},
+          h('label.field', {}, h('span.field-label', {}, '맞춤법: 틀린말 → 바른말'), typoTa),
+          h('label.field', {}, h('span.field-label', {}, '기재 주의 낱말: 낱말 | 안내'), banTa)),
+        h('div.row', {}, h('button.btn.btn-xs', { type: 'button', onclick: resetLists }, '처음 목록으로 되돌리기'))),
       h('section.card', { 'aria-labelledby': 'st-backup' },
         h('h3.card-title', { id: 'st-backup' }, h('span.hand', {}, '백업')),
         h('p.muted.small', {}, '모든 학년도의 데이터를 JSON 파일 하나로 내보내고 다시 가져와요.'),

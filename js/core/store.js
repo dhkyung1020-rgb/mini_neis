@@ -9,7 +9,8 @@
 //
 // 저장 상태: saved(저장됨) / pending(저장 대기) / saving(저장 중) / error(실패)
 
-import { TABLES, GLOBAL_TABLES } from './schema.js';
+import { TABLES, GLOBAL_TABLES, SCHEMA_VERSION } from './schema.js';
+import { migrateData } from './migrate.js';
 
 const DEBOUNCE_MS = 1500;
 const RETRY_DELAYS = [1000, 3000, 8000]; // 네트워크 오류 시 다시 시도 간격
@@ -101,10 +102,21 @@ export function createStore(adapter) {
 
     async load(y) {
       await flush();
-      const loaded = await adapter.loadYear(y);
+      let loaded = await adapter.loadYear(y);
+      const from = Number(loaded._schemaVersion || SCHEMA_VERSION);
+      if (from > SCHEMA_VERSION) {
+        throw new Error('저장된 데이터가 더 새 버전이에요. 페이지를 새로 고침(Ctrl+F5)해 주세요.');
+      }
+      const { data: migrated, changed } = migrateData(loaded, from, SCHEMA_VERSION);
+      loaded = migrated;
       year = Number(y);
       for (const t of TABLES) {
         data[t] = new Map((loaded[t] || []).map((r) => [r.id, r]));
+      }
+      if (changed.length) {
+        changed.forEach(({ table, row }) => dirty[table].set(row.id, row));
+        await flush();
+        await adapter.setMeta?.({ schemaVersion: SCHEMA_VERSION });
       }
       emit('change', { table: '*' });
       return this;

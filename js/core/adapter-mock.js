@@ -7,6 +7,7 @@
 //   exportAll() / importAll(data)
 
 import { GLOBAL_TABLES, TABLES, SCHEMA_VERSION } from './schema.js';
+import { ApiError } from './api.js';
 
 
 // 실제 네트워크처럼 아주 짧게 기다리게 해서 저장 상태 표시를 확인할 수 있게 함
@@ -64,9 +65,23 @@ export function createMockAdapter(userId = 'guest') {
       return { app: 'ajunice', schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data };
     },
 
-    async importAll(backup) {
-      for (const t of TABLES) write(t, backup.data?.[t] || []);
+    async importAll(backup, { merge = false } = {}) {
+      for (const t of TABLES) {
+        const incoming = backup.data?.[t] || [];
+        if (!merge) { write(t, incoming); continue; }
+        const all = read(t);
+        const index = new Map(all.map((r, i) => [r.id, i]));
+        for (const row of incoming) index.has(row.id) ? (all[index.get(row.id)] = row) : all.push(row);
+        write(t, all);
+      }
       return { ok: true };
+    },
+
+    /** 기록이 하나라도 있는지 (개인 스크립트로 옮길 때 확인) */
+    hasData() { return TABLES.some((t) => t !== 'settings' && read(t).length > 0); },
+
+    async ai() {
+      throw new ApiError('AI는 개인 스크립트를 연결하고 Gemini 키를 넣어야 쓸 수 있어요. (설정 → 계정과 연결, 사용 안내 4단계)', { code: 'NO_SCRIPT' });
     },
   };
 }

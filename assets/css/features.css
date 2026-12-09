@@ -1,0 +1,133 @@
+/* ==========================================================
+   글쓰기 칸(자동 검사·AI), 보관함, 동아리·행발, 엑셀, 사용 안내
+   ========================================================== */
+
+/* ---------- 상단: 저장 위치 ---------- */
+.storage-where {
+  font-size: .78rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--ink-faint);
+  white-space: nowrap;
+}
+.storage-where[data-kind="remote"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.storage-where[data-kind="local"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--warn-bg); }
+@media (max-width: 760px) { .storage-where { display: none; } }
+
+/* ---------- 글쓰기 칸 ---------- */
+.editor { display: flex; flex-direction: column; gap: 6px; }
+.lint-wrap { position: relative; border-radius: var(--radius-m); background: var(--card); }
+.lint-backdrop {
+  position: absolute; overflow: hidden; pointer-events: none;
+  padding: 6px 10px;
+  line-height: 1.7;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  color: transparent;
+  font: inherit;
+}
+.lint-ta {
+  position: relative; display: block;
+  background: transparent !important;
+  min-height: 140px;
+  overflow-wrap: break-word;
+}
+.lint-ta[disabled] { background: var(--card-2) !important; }
+.lint-mark {
+  color: transparent; background: none;
+  border-radius: 2px;
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+.lint-mark[data-kind="typo"]   { text-decoration-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.lint-mark[data-kind="banned"] { text-decoration-color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); text-decoration-style: solid; }
+.lint-mark[data-kind="style"]  { text-decoration-color: var(--focus); text-decoration-style: dotted; }
+.lint-mark[data-kind="space"]  { text-decoration-color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.lint-mark[data-kind="repeat"] { text-decoration-color: var(--thread-library); background: color-mix(in srgb, var(--thread-library) 10%, transparent); }
+
+.lint-tip {
+  position: absolute; z-index: 20;
+  width: 260px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--stitch-strong);
+  background: var(--card);
+  box-shadow: 0 6px 20px rgba(16, 24, 40, .14);
+}
+.lint-tip[hidden] { display: none !important; }
+
+.editor-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.lint-issues { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.lint-issues:empty { display: none; }
+.lint-chip {
+  font-size: .78rem; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+  cursor: pointer;
+}
+.lint-chip:hover { border-color: var(--stitch-strong); color: var(--ink); }
+.lint-chip[data-kind="typo"], .lint-chip[data-kind="banned"] { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.lint-chip[data-kind="space"] { color: var(--warn); }
+
+/* ---------- AI 비교 ---------- */
+.diff-result {
+  padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-m);
+  background: var(--card-2); line-height: 2; white-space: pre-wrap;
+  max-height: 50vh; overflow: auto;
+}
+.diff-chip {
+  display: inline; padding: 1px 3px; margin: 0 1px;
+  border: 1px dashed var(--stitch-strong); border-radius: 4px;
+  background: var(--card); color: inherit; font: inherit; cursor: pointer;
+}
+.diff-chip[aria-pressed="true"] { border-style: solid; border-color: var(--ok); }
+.diff-chip del { color: var(--danger); text-decoration: line-through; margin-right: 2px; }
+.diff-chip ins { color: var(--ok); text-decoration: none; font-weight: 700; }
+.diff-kept { color: var(--ink-soft); }
+
+/* ---------- 보관함 ---------- */
+.lib-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lib-item { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.lib-item:first-child { border-top: 0; }
+.lib-text { margin: 0; line-height: 1.7; }
+.select.small { width: auto; padding: 2px 6px; }
+
+/* ---------- 행발·동아리 ---------- */
+.chip-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip.kw { font-size: .85rem; }
+.inline-add .input { width: 110px; padding: 2px 8px; }
+.flag[data-status="전입"] { color: var(--focus); }
+.flag[data-status="전출"] { color: var(--ink-faint); }
+.member-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.member-list li { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-m); }
+.member-list li .btn { margin-left: auto; }
+.col-act input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+
+/* ---------- 엑셀 ---------- */
+.excel-option {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-m);
+}
+.excel-option > div { flex: 1; }
+.excel-option p { margin: 4px 0 0; }
+
+/* ---------- 사용 안내 ---------- */
+.guide { display: flex; flex-direction: column; gap: var(--space-3); max-width: 900px; }
+.guide-no {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--thread, var(--focus)); color: #fff; font-size: .85rem;
+}
+:root[data-theme="dark"] .guide-no { color: #10151c; }
+.guide-list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; line-height: 1.7; }
+.guide-flow { display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; margin: 0; }
+.guide-flow dt { font-weight: 800; }
+.guide-flow dd { margin: 0; color: var(--ink-soft); }
+.cover-guide { margin-top: var(--space-4); }
+.modal .guide { max-width: none; }
+.modal .guide .page-head { display: none; }
+
+/* 체크 칸 없는 표 (행발·동아리) */
+.write-table.plain .col-num { left: 0; width: auto; min-width: 56px; white-space: nowrap; padding: 0 10px; }
+.mini-lv.wide { width: auto; padding: 0 6px; border-radius: 999px; }
+.modal { --thread: var(--thread-setuk); }

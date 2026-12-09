@@ -12,6 +12,9 @@ export function openDialog({ title, body, actions = [{ label: '닫기', value: n
   return new Promise((resolve) => {
     const titleId = 'dlg-title-' + ++seq;
     const dlg = h('dialog.modal', { 'aria-labelledby': titleId, style: wide ? { width: 'min(860px, calc(100vw - 32px))' } : null });
+    // 대화상자는 body 에 붙으므로 지금 탭의 강조색을 옮겨 준다
+    const thread = document.getElementById('main')?.style.getPropertyValue('--thread');
+    if (thread) dlg.style.setProperty('--thread', thread);
     const finish = (v) => { dlg.close(); dlg.remove(); resolve(v); };
     const buttons = actions.map((a) => h('button.btn' + (a.primary ? '.btn-primary' : ''), {
       type: 'button',

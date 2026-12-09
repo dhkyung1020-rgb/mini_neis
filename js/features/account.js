@@ -2,10 +2,12 @@
 import { h } from '../ui/dom.js';
 import { saveLink, changePassword } from '../core/auth.js';
 import { toast } from '../ui/toast.js';
+import { confirmBox } from '../ui/modal.js';
+import { createRemoteAdapter } from '../core/adapter-remote.js';
 
 const SCRIPT_URL_RULE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/;
 
-export function accountCard(session) {
+export function accountCard(session, store = null) {
   const field = (label, input, hint) => h('label.field', {}, h('span.field-label', {}, label), input, hint && h('span.field-hint', {}, hint));
 
   /* ---- 개인 스크립트 연결 ---- */
@@ -29,16 +31,32 @@ export function accountCard(session) {
       if (u && !k) { toast('연결 키를 넣어 주세요.', 'warn'); key.focus(); return; }
       if (!pw.value) { toast('연결 키를 잠그려면 지금 비밀번호가 필요해요.', 'warn'); pw.focus(); return; }
       linkBtn.disabled = true;
+      linkBtn.textContent = '연결 확인 중…';
       try {
+        let remote = null;
+        if (u) {
+          // 먼저 실제로 닿는지, 연결 키가 맞는지 확인
+          remote = createRemoteAdapter({ url: u, key: k });
+          await remote.ping();
+        }
         await saveLink({ session, scriptUrl: u, linkKey: k, password: pw.value });
         key.value = ''; pw.value = '';
         statusBox.replaceChildren(status());
-        toast('개인 스크립트 연결을 저장했어요.', 'ok');
-      } catch (err) { toast(err.message, 'error'); } finally { linkBtn.disabled = false; }
+        // 지금까지 이 브라우저에만 저장한 기록이 있으면 옮길지 묻는다
+        if (remote && store?.adapter.kind === 'mock' && store.adapter.hasData?.()
+          && await confirmBox('기록 옮기기', '이 브라우저에만 저장했던 기록이 있어요. 개인 스크립트(내 드라이브)로 옮길까요?', '옮기기', '옮기지 않기')) {
+          await store.flush();
+          await remote.importAll(await store.adapter.exportAll(), { merge: true });
+          toast('기록을 옮겼어요.', 'ok');
+        }
+        toast('개인 스크립트 연결을 저장했어요. 다시 불러올게요.', 'ok');
+        await store?.flush();
+        setTimeout(() => location.reload(), 900);
+      } catch (err) { toast(err.message, 'error', 7000); } finally { linkBtn.disabled = false; linkBtn.textContent = '연결 저장'; }
     },
   },
   field('개인 스크립트 주소', url),
-  field('연결 키', key, '개인 스크립트의 초기 설정 함수를 실행하면 나와요.'),
+  field('연결 키', key, '개인 스크립트에서 setup 함수를 실행하면 실행 로그에 나와요. (사용 안내 3단계)'),
   field('지금 비밀번호', pw, '연결 키를 내 비밀번호로 잠가서 저장해요. 관리자도 볼 수 없어요.'),
   h('div.row', {}, linkBtn));
 

@@ -7,11 +7,12 @@ import { countBytes, byteLevel } from '../../core/bytes.js';
 import { activitiesFor, variantsOf, fillPicks, composeText, swapVariant, setukRecordId } from '../../core/compose.js';
 import { findDuplicateGroups, describeGroup } from '../../core/dup.js';
 import { buildBulkCopy, hasNewline, writeClipboard } from '../../core/copy.js';
-import { createSpool } from '../../ui/gauge.js';
 import { openDialog, confirmBox } from '../../ui/modal.js';
 import { toast } from '../../ui/toast.js';
 import { bankOf, segmented, viewState, saveViewState } from './common.js';
 import { makeSortAssign } from './assign.js';
+import { textEditor } from '../editor.js';
+import { openExcelDialog } from '../excel.js';
 
 const KEY_LEVEL = { a: 'A', b: 'B', c: 'C', 1: 'A', 2: 'B', 3: 'C' };
 const NEXT_LEVEL = { '': 'A', A: 'B', B: 'C', C: '' };
@@ -118,6 +119,7 @@ export function renderWrite(ctx) {
           h('span.progress-bar', { style: { '--p': pct + '%' }, 'aria-hidden': 'true' }),
           h('span.small.num', {}, `작성 ${done}/${target.length}명${unwritten ? ` · 미작성 ${unwritten}명 제외` : ''}`)),
         h('button.btn.btn-primary', { type: 'button', onclick: composeClass, 'aria-label': '이 반 조합하기 (Ctrl+Enter)', title: 'Ctrl+Enter' }, '조합하기'),
+        h('button.btn', { type: 'button', onclick: excelClass, 'aria-label': 'NEIS 엑셀 양식 채우기·내보내기·가져오기' }, '엑셀'),
         h('button.btn', { type: 'button', onclick: copyClass, 'aria-label': '반 전체 복사' }, '반 전체 복사'));
     }
     toolbarBox.replaceChildren(...items);
@@ -292,22 +294,19 @@ export function renderWrite(ctx) {
     const r = recOf(selected);
     const i = C.nums.indexOf(selected);
     const group = C.dupOf.get(r.id);
-    const spool = createSpool({ limit: C.limit, rule: C.rule, label: `${selected}번 바이트` });
-
-    const ta = h('textarea.textarea.final-text', {
-      rows: 7, 'aria-label': `${selected}번 최종 내용`, disabled: r.unwritten,
-      placeholder: r.unwritten ? '미작성 학생이에요.' : '수준을 고르고 「조합하기」를 누르거나 직접 써요.',
-    });
-    ta.value = r.finalText;
-    spool.update(r.finalText);
     const refreshLater = debounce(() => { computeContext(); renderBanner(); renderTable(); renderToolbar(); }, 400);
-    ta.addEventListener('input', () => {
-      const cur = recOf(selected);
-      const composed = composeText(cur.picks, C.acts, C.sentences).trim();
-      save({ ...cur, finalText: ta.value, edited: ta.value.trim() !== composed && ta.value.trim() !== '' });
-      spool.update(ta.value);
-      refreshLater();
+    const ed = textEditor({
+      store, value: r.finalText, limit: C.limit, label: `${selected}번 최종 내용`, disabled: r.unwritten, category: '세특',
+      placeholder: r.unwritten ? '미작성 학생이에요.' : '수준을 고르고 「조합하기」를 누르거나 직접 써요.',
+      onInput: (text) => {
+        const cur = recOf(selected);
+        const composed = composeText(cur.picks, C.acts, C.sentences).trim();
+        save({ ...cur, finalText: text, edited: text.trim() !== composed && text.trim() !== '' });
+        refreshLater();
+      },
     });
+    const ta = ed.ta;
+    ta.classList.add('final-text');
 
     const pickRows = C.acts.filter((a) => r.picks?.[a.id]?.level).map((a) => {
       const p = r.picks[a.id];
@@ -340,8 +339,8 @@ export function renderWrite(ctx) {
         h('button.btn.btn-sm', { type: 'button', onclick: () => swapFor(r), 'aria-label': `${selected}번 문장 하나를 다른 변형으로 바꾸기` }, '변형 문장으로 바꾸기')),
       r.stale && !r.unwritten && h('p.note.small', {}, '↻ 수준을 바꿨어요. 「조합하기」를 누르면 내용에 반영돼요.'),
       pickRows.length ? h('div.pick-list', {}, pickRows) : h('p.muted.small', {}, '표에서 활동별 수준(A/B/C)을 골라 주세요.'),
-      ta,
-      h('div.row', {}, spool.el, C.share > 0 && h('span.small.muted', {}, '「내 몫」 한도')),
+      ed.el,
+      C.share > 0 && h('p.small.muted', {}, '바이트 한도는 「내 몫」 기준이에요.'),
       h('div.row', {},
         h('button.btn.btn-sm', { type: 'button', disabled: r.unwritten, onclick: () => composeStudent(selected), 'aria-label': `${selected}번만 다시 조합` }, '이 학생만 조합'),
         h('span.spacer'),
@@ -480,6 +479,27 @@ export function renderWrite(ctx) {
           },
         },
       ],
+    });
+  }
+
+  /* ---------- 엑셀 ---------- */
+  function excelClass() {
+    const recs = C.nums.map((n) => recOf(n));
+    openExcelDialog({
+      title: `${C.cls.grade}-${C.cls.classNo}반 ${findSubject(store, subject).name} 엑셀`,
+      records: recs.map((r) => ({ grade: r.grade, classNo: r.classNo, num: r.num, text: r.finalText, skip: r.unwritten || !r.finalText.trim(), status: r.unwritten ? '미작성' : '' })),
+      context: { grade: Number(C.cls.grade), classNo: Number(C.cls.classNo) },
+      fileBase: `세특_${store.year}_${findSubject(store, subject).name}_${semester}학기_${C.cls.grade}-${C.cls.classNo}`,
+      label: '세부능력 및 특기사항',
+      onImport: async (rows) => {
+        const mine = rows.filter((x) => Number(x.grade) === Number(C.cls.grade) && Number(x.classNo) === Number(C.cls.classNo) && C.nums.includes(x.num));
+        if (!mine.length) { toast('이 반 학생의 내용이 없어요.', 'warn'); return null; }
+        const over = mine.filter((x) => recOf(x.num).finalText.trim()).length;
+        if (over && !await confirmBox('덮어쓸까요?', `${over}명은 이미 내용이 있어요. 엑셀 내용으로 바꿀까요?`, '바꾸기')) return null;
+        mine.forEach((x) => save({ ...recOf(x.num), finalText: x.text, edited: true }));
+        renderAll();
+        return mine.length;
+      },
     });
   }
 

@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/setuk.css">
   <link rel="stylesheet" href="assets/css/cover.css">
+  <link rel="stylesheet" href="assets/css/features.css">
 </head>
 <body>
   <!-- 표지(로그인). 로그인하면 숨기고 #app 을 보여준다 -->
@@ -45,6 +46,8 @@
         <span class="visually-hidden">학년도 선택</span>
         <select id="year-select" aria-label="학년도 선택"></select>
       </label>
+
+      <span id="storage-where" class="storage-where" title="기록이 저장되는 곳"></span>
 
       <div id="save-status" class="save-status" role="status" aria-live="polite" data-state="saved">
         <span class="save-track" aria-hidden="true">
@@ -78,6 +81,7 @@
       <button role="tab" id="tab-homeroom" data-route="homeroom" aria-controls="main" style="--thread: var(--thread-homeroom)"><span aria-hidden="true">🏠</span> 담임(행발)</button>
       <button role="tab" id="tab-library"  data-route="library"  aria-controls="main" style="--thread: var(--thread-library)"><span aria-hidden="true">📚</span> 문장 보관함</button>
       <button role="tab" id="tab-settings" data-route="settings" aria-controls="main" style="--thread: var(--thread-settings)"><span aria-hidden="true">⚙️</span> 설정</button>
+      <button role="tab" id="tab-guide"    data-route="guide"    aria-controls="main" style="--thread: var(--thread-settings)"><span aria-hidden="true">❓</span> 사용 안내</button>
     </div>
   </nav>
 

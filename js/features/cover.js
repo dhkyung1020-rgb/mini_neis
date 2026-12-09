@@ -2,6 +2,8 @@
 // 원격 모드 흐름: ① 공용 비밀번호 → ② 로그인 또는 회원가입
 import { h } from '../ui/dom.js';
 import { logo } from '../ui/logo.js';
+import { openDialog } from '../ui/modal.js';
+import { renderGuide } from './guide.js';
 import { authMode, checkShared, signup, login, takeLogoutNotice, validateCredentials } from '../core/auth.js';
 
 export function renderCover({ onLogin }) {
@@ -127,7 +129,8 @@ export function renderCover({ onLogin }) {
         h('ul.cover-points', {},
           h('li', {}, h('strong', {}, '교과 세특 · 동아리 · 행발'), h('span', {}, '어떤 교과든 내 과목을 넣고, 학년도별로 보관해 다음 해에 다시 써요')),
           h('li', {}, h('strong', {}, '문장 은행으로 조합'), h('span', {}, '성취수준만 고르면 학생별 초안이 만들어져요')),
-          h('li', {}, h('strong', {}, 'NEIS로 바로 옮기기'), h('span', {}, '바이트 계산, 맞춤법 검사, 한 번에 복사')))),
+          h('li', {}, h('strong', {}, 'NEIS로 바로 옮기기'), h('span', {}, '바이트 계산, 맞춤법 검사, 한 번에 복사, 엑셀 양식 채우기'))),
+        h('button.btn.cover-guide', { type: 'button', onclick: () => openDialog({ title: '사용 안내', body: renderGuide(), wide: true }) }, '처음이신가요? 사용 안내 보기')),
       card),
     h('footer.cover-foot', {}, '학생 이름은 받지 않아요 · 기록은 선생님 본인의 구글 시트에 저장돼요'));
 }

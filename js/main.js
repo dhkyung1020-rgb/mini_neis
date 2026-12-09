@@ -3,6 +3,10 @@
 import { $ } from './ui/dom.js';
 import { createStore } from './core/store.js';
 import { createMockAdapter } from './core/adapter-mock.js';
+import { createRemoteAdapter } from './core/adapter-remote.js';
+import { h } from './ui/dom.js';
+import { accountCard } from './features/account.js';
+import { renderGuide } from './features/guide.js';
 import { currentSchoolYear } from './core/schema.js';
 import { getSession, clearSession, watchIdle } from './core/auth.js';
 import { bindSaveStatus, bindUserMenu, bindTabs, markTab, fillYearSelect, applyTheme } from './ui/chrome.js';
@@ -18,6 +22,7 @@ const ROUTES = {
   homeroom: pages.renderHomeroom,
   library: pages.renderLibrary,
   settings: pages.renderSettings,
+  guide: renderGuide,
 };
 const YEAR_KEY = 'ajunice:year';
 
@@ -36,6 +41,7 @@ function render() {
   const { route, sub } = parseHash();
   cleanups.forEach((fn) => fn());
   cleanups = [];
+  if (store.year == null && route !== 'guide') return; // 아직 불러오지 못함
   markTab(route);
   $('#main').replaceChildren(ROUTES[route]({ store, session, year: store.year, sub, onCleanup: (fn) => cleanups.push(fn) }));
 }
@@ -103,8 +109,11 @@ function showCover() {
 async function enterApp(s) {
   session = s;
   document.title = '아주 나이스 · 생활기록부 작성·보관';
-  // 6단계에서 session.scriptUrl 로 개인 스크립트에 연결한다. 지금은 사용자별 브라우저 저장소.
-  store = createStore(createMockAdapter(session.userId));
+  // 개인 스크립트가 연결되어 있으면 내 구글 드라이브에, 아니면 이 브라우저에 저장
+  const remote = Boolean(session.scriptUrl && session.linkKey);
+  store = createStore(remote
+    ? createRemoteAdapter({ url: session.scriptUrl, key: session.linkKey })
+    : createMockAdapter(session.userId));
 
   $('#brand').prepend(logo({ size: 'sm' }));
   $('#user-name').textContent = session.userId + (session.mode === 'demo' ? ' (체험)' : '');
@@ -127,11 +136,36 @@ async function enterApp(s) {
   watchIdle(() => logout('오래 쓰지 않아서 로그아웃했어요. 다시 로그인해 주세요.'));
 
   $('#app').hidden = false;
-  await store.load(year);
-  render();
-  $('#main').focus();
+  $('#storage-where').textContent = remote ? '내 드라이브에 저장' : '이 브라우저에만 저장';
+  $('#storage-where').dataset.kind = remote ? 'remote' : 'local';
+  await loadFirst(year);
   if (session.linkKeyMissing) {
     toast('연결 키를 다시 넣어 주세요. (설정 → 계정과 연결)', 'warn', 8000);
+  } else if (!remote) {
+    toast('아직 개인 스크립트가 연결되지 않아 이 브라우저에만 저장돼요. 「사용 안내」를 보고 연결해 주세요.', 'warn', 7000);
+  }
+}
+
+/** 처음 불러오기. 개인 스크립트에 닿지 못하면 다시 시도·연결 고치기 화면을 띄운다. */
+async function loadFirst(year) {
+  const main = $('#main');
+  main.setAttribute('aria-busy', 'true');
+  main.replaceChildren(h('div.card', {}, h('div.empty', {}, h('p', {}, '기록을 불러오는 중이에요…'))));
+  try {
+    await store.load(year);
+    main.removeAttribute('aria-busy');
+    render();
+    main.focus();
+  } catch (err) {
+    main.removeAttribute('aria-busy');
+    main.replaceChildren(h('div.stack', {},
+      h('div.card', {}, h('div.empty', {},
+        h('p.hand', {}, '개인 스크립트에서 기록을 불러오지 못했어요'),
+        h('p', {}, err.message),
+        h('div.row', { style: { justifyContent: 'center' } },
+          h('button.btn.btn-primary', { type: 'button', onclick: () => loadFirst(year) }, '다시 시도'),
+          h('a.btn', { href: '#/guide' }, '사용 안내 보기')))),
+      accountCard(session)));
   }
 }
 

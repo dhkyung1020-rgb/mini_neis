@@ -1,0 +1,70 @@
+// AI(Gemini) 도우미: 개인 스크립트를 거쳐서만 부른다. 키는 브라우저에 없다.
+// 보내는 것은 문장 내용뿐 (학년·반·번호·학교 정보 없음).
+import { h } from '../ui/dom.js';
+import { openDialog } from '../ui/modal.js';
+import { toast } from '../ui/toast.js';
+import { getSetting, setSetting } from '../core/settings.js';
+import { diffWords, applyChoices } from '../core/diff.js';
+
+/** 처음 한 번 개인정보 안내 */
+export async function ensureAiNotice(store) {
+  if (getSetting(store, 'aiNoticeSeen')) return true;
+  const ok = await openDialog({
+    title: 'AI를 쓰기 전에 알아 두세요',
+    body: h('div.stack.small', {},
+      h('p', {}, 'AI 기능은 내 개인 스크립트가 Google Gemini에 문장을 보내 처리해요.'),
+      h('ul', {},
+        h('li', {}, '보내는 것은 문장 내용뿐이에요. 학년·반·번호·학교 정보는 보내지 않아요.'),
+        h('li', {}, h('strong', {}, 'Gemini 무료 사용량'), '으로 쓰면 Google이 보낸 내용을 서비스 개선에 쓸 수 있어요.'),
+        h('li', {}, '문장에 학생 이름이나 알아볼 수 있는 정보를 넣지 마세요.'),
+        h('li', {}, 'AI 결과는 꼭 읽어 보고 바뀐 부분을 하나씩 골라 받아들이세요.'))),
+    actions: [{ label: '취소', value: false }, { label: '알겠어요', value: true, primary: true }],
+  });
+  if (ok) setSetting(store, 'aiNoticeSeen', true);
+  return Boolean(ok);
+}
+
+/** AI 호출. 실패하면 알림만 띄우고 null */
+export async function callAi(store, task, payload) {
+  if (!await ensureAiNotice(store)) return null;
+  const model = (getSetting(store, 'aiModel') || '').trim();
+  try {
+    const r = await store.adapter.ai(task, { ...payload, model: model || undefined });
+    return r.text;
+  } catch (e) {
+    toast(e.message || 'AI를 부르지 못했어요.', e.code === 'QUOTA' ? 'warn' : 'error', 7000);
+    return null;
+  }
+}
+
+/** 바뀐 부분마다 받아들이기/되돌리기를 고르는 대화상자 → 최종 글 또는 null */
+export async function reviewChanges(title, before, after) {
+  const parts = diffWords(before, after);
+  const changes = parts.map((p, i) => i).filter((i) => parts[i].type === 'change');
+  if (!changes.length) { toast('고칠 곳을 찾지 못했어요.', 'ok'); return null; }
+  const accepted = new Set(changes);
+  const result = h('div.diff-result');
+  const draw = () => {
+    result.replaceChildren(...parts.map((p, i) => {
+      if (p.type === 'same') return p.text;
+      const on = accepted.has(i);
+      return h('button.diff-chip', {
+        type: 'button', 'aria-pressed': String(on),
+        'aria-label': `「${p.from.trim() || '(없음)'}」을 「${p.to.trim() || '(없음)'}」로 ${on ? '바꿈. 눌러서 되돌리기' : '안 바꿈. 눌러서 바꾸기'}`,
+        title: on ? '눌러서 원래대로' : '눌러서 바꾸기',
+        onclick: () => { on ? accepted.delete(i) : accepted.add(i); draw(); },
+      }, on ? [p.from && h('del', {}, p.from), p.to && h('ins', {}, p.to)] : [h('span.diff-kept', {}, p.from || '∅')]);
+    }));
+  };
+  draw();
+  return openDialog({
+    title, wide: true,
+    body: h('div.stack', {},
+      h('p.small.muted', {}, `바뀐 곳 ${changes.length}군데. 표시를 누르면 하나씩 받아들이거나 되돌릴 수 있어요.`),
+      h('div.row', {},
+        h('button.btn.btn-xs', { type: 'button', onclick: () => { changes.forEach((i) => accepted.add(i)); draw(); } }, '모두 바꾸기'),
+        h('button.btn.btn-xs', { type: 'button', onclick: () => { accepted.clear(); draw(); } }, '모두 되돌리기')),
+      result),
+    actions: [{ label: '취소', value: null }, { label: '적용', primary: true, value: () => applyChoices(parts, accepted) }],
+  });
+}
