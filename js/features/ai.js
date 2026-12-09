@@ -45,7 +45,7 @@ export async function callAi(store, task, payload) {
     } else if (LEGACY_TASKS.includes(task) || !adapter.ping) {
       r = await adapter.ai(task, { ...payload, model: model || undefined });
     } else {
-      toast('이 기능은 개인 스크립트를 새 코드로 바꿔야 쓸 수 있어요. (사용 안내 3·5단계: 코드 붙여넣기 → 배포 관리 → 새 버전)', 'warn', 9000);
+      toast('지금 연결된 개인 스크립트가 예전 코드예요. 설정 → 계정과 연결 → 「연결 상태 확인」으로 어떤 주소에 연결됐는지 확인해 주세요.', 'warn', 10000);
       return null;
     }
     return r.text;

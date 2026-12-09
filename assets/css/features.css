@@ -139,3 +139,4 @@
 .bankai-item > input { margin-top: 10px; width: 16px; height: 16px; }
 .bankai-item .stack { flex: 1; gap: 2px; }
 .modal .row .input { flex: 1; min-width: 200px; }
+.diag-list { list-style: none; padding: 10px 12px; margin: 8px 0 0; border: 1px solid var(--line); border-radius: var(--radius-m); display: flex; flex-direction: column; gap: 4px; }

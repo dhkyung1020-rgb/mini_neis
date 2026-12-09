@@ -121,7 +121,7 @@ export function renderSettings({ store, session }) {
         h('h3.card-title', { id: 'st-ai' }, h('span.hand', {}, 'AI (Gemini)')),
         h('p.muted.small', {}, 'API 키는 개인 스크립트의 스크립트 속성(GEMINI_API_KEY)에만 넣어요. 브라우저에는 저장하지 않아요.'),
         h('label.field', {}, h('span.field-label', {}, '모델 이름 (비우면 개인 스크립트 기본값)'),
-          h('input.input', { value: getSetting(store, 'aiModel') || '', placeholder: '예: gemini-2.5-flash', 'aria-label': 'AI 모델 이름',
+          h('input.input', { value: getSetting(store, 'aiModel') || '', placeholder: '비워 두면 자동 (gemini-flash-latest)', 'aria-label': 'AI 모델 이름',
             onchange: (e) => setSetting(store, 'aiModel', e.target.value.trim()) })),
         h('label.row.small', {}, h('input', { type: 'checkbox', checked: !getSetting(store, 'aiNoticeSeen'), onchange: (e) => setSetting(store, 'aiNoticeSeen', !e.target.checked) }), ' AI를 쓰기 전 개인정보 안내 다시 보기')),
       h('section.card', { 'aria-labelledby': 'st-lint', style: { gridColumn: '1 / -1' } },

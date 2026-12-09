@@ -22,6 +22,26 @@ export function accountCard(session, store = null) {
       : h('p.note.small', { dataset: { kind: 'warn' } }, '아직 개인 스크립트가 없어요. 지금은 기록이 이 브라우저에만 저장돼요.'));
   const statusBox = h('div', {}, status());
 
+  /* ---- 연결 상태 확인: 지금 연결된 개인 스크립트가 어떤 버전인지 ---- */
+  const diagBox = h('div.diag', { 'aria-live': 'polite' });
+  async function checkLink(btn) {
+    if (!session.scriptUrl || !session.linkKey) { diagBox.replaceChildren(h('p.note.small', { dataset: { kind: 'warn' } }, '등록된 개인 스크립트가 없어요.')); return; }
+    btn.disabled = true;
+    const line = (ok, label, value) => h('li', {}, ok ? '✅ ' : '❌ ', h('strong', {}, label), ' ', value);
+    const shortUrl = session.scriptUrl.replace('https://script.google.com/macros/s/', '').slice(0, 14) + '…';
+    try {
+      const r = await createRemoteAdapter({ url: session.scriptUrl, key: session.linkKey }).ping();
+      const isNew = (r.features || []).includes('custom');
+      diagBox.replaceChildren(h('ul.diag-list.small', {},
+        line(true, '연결됨:', shortUrl),
+        line(r.app === 'ajunice-personal', '스크립트 종류:', r.app === 'ajunice-personal' ? '개인 스크립트' : String(r.app)),
+        line(isNew, '코드 버전:', isNew ? '최신 (AI 문장 만들기 가능)' : '예전 코드예요. 코드를 붙여넣고 저장한 뒤 [배포 관리 → ✏️ → 새 버전]으로 배포해야 해요.'),
+        line(!!r.aiReady, 'Gemini 키:', r.aiReady ? '있음' : '없음 (개인 스크립트의 스크립트 속성에 GEMINI_API_KEY)')));
+    } catch (err) {
+      diagBox.replaceChildren(h('ul.diag-list.small', {}, line(false, `연결 안 됨 (${shortUrl}):`, err.message)));
+    } finally { btn.disabled = false; }
+  }
+
   const linkForm = h('form.stack', {
     onsubmit: async (e) => {
       e.preventDefault();
@@ -58,7 +78,8 @@ export function accountCard(session, store = null) {
   field('개인 스크립트 주소', url),
   field('연결 키', key, '개인 스크립트에서 setup 함수를 실행하면 실행 로그에 나와요. (사용 안내 3단계)'),
   field('지금 비밀번호', pw, '연결 키를 내 비밀번호로 잠가서 저장해요. 관리자도 볼 수 없어요.'),
-  h('div.row', {}, linkBtn));
+  h('div.row', {}, linkBtn, h('button.btn', { type: 'button', onclick: (e) => checkLink(e.currentTarget) }, '연결 상태 확인')),
+  diagBox);
 
   /* ---- 비밀번호 바꾸기 ---- */
   const cur = h('input.input', { type: 'password', autocomplete: 'current-password' });

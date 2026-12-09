@@ -26,7 +26,7 @@ var TABLES = [
 ];
 var GLOBAL_TABLES = ['settings', 'my_library'];
 var HEADERS = ['id', 'year', 'updatedAt', 'json'];
-var DEFAULT_MODEL = 'gemini-2.5-flash';
+var DEFAULT_MODEL = 'gemini-flash-latest'; // 항상 최신 Flash 를 가리키는 이름
 var MAX_FAILS = 10;
 
 /* ======================= 편집기에서 실행하는 함수 ======================= */
@@ -165,21 +165,33 @@ var ACTIONS = {
     // custom: 지시문은 아주 나이스 사이트가 만든다 (사이트만 고치면 모두에게 바로 적용).
     // 사이트가 보내는 것은 문장 내용과 활동 이름뿐, 학생 정보는 없다.
     var prompt = b.task === 'custom' && b.prompt ? String(b.prompt).slice(0, 12000) : buildPrompt_(b);
-    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { 'x-goog-api-key': key },
-      muteHttpExceptions: true,
-      payload: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: b.json
-          ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
-          : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) },
-      }),
-    });
+    var send = function (m) {
+      return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-goog-api-key': key },
+        muteHttpExceptions: true,
+        payload: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: b.json
+            ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
+            : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) },
+        }),
+      });
+    };
+    var res = send(model);
+    // 모델이 없어졌으면(구글이 이름을 바꿈) 내 키로 쓸 수 있는 최신 Flash 모델을 찾아 다시 시도하고 기억해 둔다
+    if (res.getResponseCode() === 404) {
+      var found = pickModel_(key);
+      if (found && found !== model) {
+        model = found;
+        PropertiesService.getScriptProperties().setProperty('GEMINI_MODEL', found);
+        res = send(model);
+      }
+    }
     var code = res.getResponseCode();
     if (code === 429) throw userError_('AI 사용량 한도에 걸렸어요. 잠시 뒤(또는 내일) 다시 해 주세요.', 'QUOTA');
-    if (code === 404) throw userError_('AI 모델 이름(' + model + ')을 찾지 못했어요. 설정에서 모델 이름을 확인해 주세요.', 'BAD_MODEL');
+    if (code === 404) throw userError_('AI 모델 이름(' + model + ')을 찾지 못했어요. 설정 → AI 의 모델 이름을 비우거나 gemini-flash-latest 로 바꿔 주세요.', 'BAD_MODEL');
     if (code === 400 || code === 403) throw userError_('AI 키가 맞지 않거나 쓸 수 없어요. (응답 ' + code + ')', 'BAD_KEY');
     if (code >= 300) throw userError_('AI 응답 오류 (' + code + '). 잠시 뒤 다시 해 주세요.', 'AI_ERROR');
     var data = JSON.parse(res.getContentText());
@@ -189,6 +201,22 @@ var ACTIONS = {
     return { text: text.replace(/^```[a-z]*\n?|```$/g, '').trim(), model: model };
   },
 };
+
+/** 내 키로 쓸 수 있는 generateContent 모델 중 최신 Flash 를 고른다 */
+function pickModel_(key) {
+  try {
+    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return null;
+    var names = (JSON.parse(res.getContentText()).models || [])
+      .filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; })
+      .map(function (m) { return String(m.name).replace('models/', ''); })
+      .filter(function (n) { return /flash/.test(n) && !/(image|tts|audio|live|vision|embed|exp|preview|thinking)/.test(n); });
+    if (names.indexOf('gemini-flash-latest') >= 0) return 'gemini-flash-latest';
+    var ver = function (n) { var m = n.match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
+    names.sort(function (x, y) { return ver(y) - ver(x) || (/lite/.test(x) ? 1 : 0) - (/lite/.test(y) ? 1 : 0); });
+    return names[0] || null;
+  } catch (e) { return null; }
+}
 
 function buildPrompt_(b) {
   var text = String(b.text || '').slice(0, 6000);
