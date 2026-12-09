@@ -3,6 +3,8 @@ import { h } from '../ui/dom.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { applyTheme, getThemePref } from '../ui/chrome.js';
 import { toast } from '../ui/toast.js';
+import { getSubjects } from '../core/subjects.js';
+import { subjectManager } from './subjects.js';
 
 function pageHead(title, sub) {
   return h('div.page-head', {}, h('div', {}, h('h2.page-title', {}, title), h('p.page-sub', {}, sub)));
@@ -60,22 +62,34 @@ export function renderSettings({ store }) {
     URL.revokeObjectURL(a.href);
   }
 
+  // 「내 몫」 칸은 과목이 바뀌면 다시 그린다
+  const shareBox = h('div.grid-2');
+  const drawShare = () => {
+    const subjects = getSubjects(store);
+    shareBox.replaceChildren(...(subjects.length ? subjects.map((sub) => h('label.field', {},
+      h('span.field-label', {}, sub.name),
+      h('input.input.num', {
+        type: 'number', min: 0, step: 10, value: share[sub.id] || 0, 'aria-label': `${sub.name} 내 몫 바이트 한도`,
+        oninput: (e) => { share[sub.id] = Number(e.target.value) || 0; setSetting(store, 'myShare', { ...share }); },
+      }))) : [h('p.muted.small', {}, '과목을 넣으면 여기서 과목별로 정할 수 있어요.')]));
+  };
+  drawShare();
+
   return h('div', {},
-    pageHead('설정', '작업대를 내 손에 맞게 맞춰요.'),
+    pageHead('설정', '내 작업 환경을 맞춰요.'),
     h('div.grid-2', {},
+      h('section.card', { 'aria-labelledby': 'st-subj', style: { gridColumn: '1 / -1' } },
+        h('h3.card-title', { id: 'st-subj' }, h('span.hand', {}, '과목')),
+        h('p.muted.small', {}, '가르치는 과목을 넣어요. 교과와 상관없이 쓸 수 있고, 한 과목을 학년·학기별로 나눠도 돼요(예: 국어1, 국어2).'),
+        subjectManager(store, { onChange: drawShare })),
       h('section.card', { 'aria-labelledby': 'st-theme' },
         h('h3.card-title', { id: 'st-theme' }, h('span.hand', {}, '화면 테마')),
         h('div.row', { role: 'radiogroup', 'aria-label': '화면 테마' }, themeRadios)),
       h('section.card', { 'aria-labelledby': 'st-bytes' },
         h('h3.card-title', { id: 'st-bytes' }, h('span.hand', {}, '바이트 한도')),
         h('div.grid-2', {}, limitInput('setuk', '세특'), limitInput('club', '동아리'), limitInput('homeroom', '행발')),
-        h('h4.field-label', { style: { margin: '16px 0 4px' } }, '세특 「내 몫」 한도 (한 칸을 나눠 쓸 때, 0이면 쓰지 않음)'),
-        h('div.grid-2', {}, ['기술1', '가정1', '기술2', '가정2'].map((sub) => h('label.field', {},
-          h('span.field-label', {}, sub),
-          h('input.input.num', {
-            type: 'number', min: 0, step: 10, value: share[sub] || 0, 'aria-label': `${sub} 내 몫 바이트 한도`,
-            oninput: (e) => { share[sub] = Number(e.target.value) || 0; setSetting(store, 'myShare', { ...share }); },
-          }))))),
+        h('h4.field-label', { style: { margin: '16px 0 4px' } }, '세특 「내 몫」 한도 (여러 선생님이 한 칸을 나눠 쓸 때, 0이면 쓰지 않음)'),
+        shareBox),
       h('section.card', { 'aria-labelledby': 'st-backup' },
         h('h3.card-title', { id: 'st-backup' }, h('span.hand', {}, '백업')),
         h('p.muted.small', {}, '모든 학년도의 데이터를 JSON 파일 하나로 내보내고 다시 가져와요.'),

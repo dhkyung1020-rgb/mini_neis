@@ -1,6 +1,7 @@
 // 세특 작성 화면: 행 = 학생 번호, 열 = 그 학기의 수업활동
 import { h, debounce } from '../../ui/dom.js';
-import { SUBJECTS, LEVELS, SEMESTERS } from '../../core/schema.js';
+import { LEVELS, SEMESTERS } from '../../core/schema.js';
+import { getSubjects, findSubject } from '../../core/subjects.js';
 import { getSetting, setSetting } from '../../core/settings.js';
 import { countBytes, byteLevel } from '../../core/bytes.js';
 import { activitiesFor, variantsOf, fillPicks, composeText, swapVariant, setukRecordId } from '../../core/compose.js';
@@ -10,7 +11,7 @@ import { createSpool } from '../../ui/gauge.js';
 import { openDialog, confirmBox } from '../../ui/modal.js';
 import { toast } from '../../ui/toast.js';
 import { bankOf, segmented, viewState, saveViewState } from './common.js';
-import { sortAssign } from './assign.js';
+import { makeSortAssign } from './assign.js';
 
 const KEY_LEVEL = { a: 'A', b: 'B', c: 'C', 1: 'A', 2: 'B', 3: 'C' };
 const NEXT_LEVEL = { '': 'A', A: 'B', B: 'C', C: '' };
@@ -38,8 +39,8 @@ export function renderWrite(ctx) {
 
   /* ---------- 맥락 계산 ---------- */
   function computeContext() {
-    const assigns = store.where('assignments', (a) => Number(a.semester) === Number(semester)).sort(sortAssign);
-    const subjects = SUBJECTS.filter((s) => assigns.some((a) => a.subject === s));
+    const assigns = store.where('assignments', (a) => Number(a.semester) === Number(semester)).sort(makeSortAssign(store));
+    const subjects = getSubjects(store).map((s) => s.id).filter((id) => assigns.some((a) => a.subject === id));
     if (!subjects.includes(subject)) subject = subjects[0];
     const classes = assigns.filter((a) => a.subject === subject);
     const cls = classes.find((a) => a.id === classKey) || classes[0] || null;
@@ -99,7 +100,7 @@ export function renderWrite(ctx) {
     if (C.subjects.length) {
       items.push(
         segmented({ label: '과목', value: subject, className: 'seg-subject',
-          options: C.subjects.map((s) => ({ value: s, label: s, dataset: { subject: s } })),
+          options: C.subjects.map((id) => { const s = findSubject(store, id); return { value: id, label: s.name, dataset: { color: s.color } }; }),
           onChange: (v) => { subject = v; checked.clear(); renderAll(); } }),
         segmented({ label: '반', value: classKey, className: 'seg-class',
           options: C.classes.map((a) => ({ value: a.id, label: `${a.grade}-${a.classNo}`, ariaLabel: `${a.grade}학년 ${a.classNo}반` })),
@@ -129,7 +130,7 @@ export function renderWrite(ctx) {
     const details = h('details.note.dup-banner', { dataset: { kind: 'warn' }, open: bannerOpen,
       ontoggle: (e) => { bannerOpen = e.currentTarget.open; } },
       h('summary', {}, h('strong', {}, `⚠️ 내용이 완전히 같은 학생 ${people}명 (${C.groups.length}묶음)`),
-        h('span.muted.small', {}, ` · ${store.year}학년도 ${subject} 전체 기준 · 눌러서 보기`)),
+        h('span.muted.small', {}, ` · ${store.year}학년도 ${findSubject(store, subject).name} 전체 기준 · 눌러서 보기`)),
       h('ul', {}, C.groups.map((g) => h('li', {}, `${describeGroup(g)} 내용이 완전히 같습니다`))));
     bannerBox.replaceChildren(details);
   }
@@ -238,12 +239,12 @@ export function renderWrite(ctx) {
       return tr;
     });
 
-    const table = h('table.write-table', { 'aria-label': `${C.cls.grade}-${C.cls.classNo}반 ${subject} ${semester}학기 작성 표` },
+    const table = h('table.write-table', { 'aria-label': `${C.cls.grade}-${C.cls.classNo}반 ${findSubject(store, subject).name} ${semester}학기 작성 표` },
       h('thead', {}, head), h('tbody', {}, rows));
     if (!acts.length) {
       tableWrap.replaceChildren(h('div.empty', {},
         h('p.hand', {}, '이 학기 수업활동이 없어요'),
-        h('p', {}, `${subject} 문장 은행에 ${semester}학기(또는 1·2학기) 활동을 넣어 주세요.`),
+        h('p', {}, `${findSubject(store, subject).name} 문장 은행에 ${semester}학기(또는 1·2학기) 활동을 넣어 주세요.`),
         h('a.btn', { href: '#/setuk/bank' }, '문장 은행으로')));
     } else tableWrap.replaceChildren(table);
     tableWrap.scrollTop = scroll[0]; tableWrap.scrollLeft = scroll[1];

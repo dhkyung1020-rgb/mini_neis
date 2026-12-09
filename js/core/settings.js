@@ -5,7 +5,8 @@ export const DEFAULT_SETTINGS = {
   byteRule: { ...DEFAULT_BYTE_RULE },
   byteLimits: { setuk: 1500, club: 1500, homeroom: 1500 },
   // 「내 몫」 한도: 과목별. 0 이면 쓰지 않음
-  myShare: { 기술1: 0, 가정1: 0, 기술2: 0, 가정2: 0 },
+  myShare: {},             // 과목 id → 바이트, 0 이면 쓰지 않음
+  subjects: [],            // [{ id, name, color }] 과목은 선생님이 직접 정함
   aiModel: '',            // 4-3: 코드에 고정하지 않고 설정에서 입력
   aiNoticeSeen: false,
   keywordChips: ['성실', '배려', '책임감', '리더십', '자기주도성', '협력', '창의성', '끈기', '공감', '정직'],

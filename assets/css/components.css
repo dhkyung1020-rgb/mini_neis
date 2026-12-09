@@ -95,10 +95,33 @@
   font-weight: 800; font-size: .82rem;
 }
 .subject::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sc); }
-.subject[data-subject="기술1"] { --sc: var(--tech-1); }
-.subject[data-subject="기술2"] { --sc: var(--tech-2); }
-.subject[data-subject="가정1"] { --sc: var(--home-1); }
-.subject[data-subject="가정2"] { --sc: var(--home-2); }
+.subject { --sc: var(--subj-7); }
+.subject[data-color="0"] { --sc: var(--subj-0); } .subject[data-color="1"] { --sc: var(--subj-1); }
+.subject[data-color="2"] { --sc: var(--subj-2); } .subject[data-color="3"] { --sc: var(--subj-3); }
+.subject[data-color="4"] { --sc: var(--subj-4); } .subject[data-color="5"] { --sc: var(--subj-5); }
+.subject[data-color="6"] { --sc: var(--subj-6); } .subject[data-color="7"] { --sc: var(--subj-7); }
+
+/* ---------- 과목 관리 ---------- */
+.subject-row { display: flex; align-items: center; gap: var(--space-2); }
+.subject-row .input { max-width: 240px; }
+.subject-swatch { flex: none; width: 10px; height: 28px; border-radius: 3px; background: var(--sc); }
+.color-picks { display: inline-flex; gap: 4px; }
+.color-dot {
+  width: 20px; height: 20px; padding: 0;
+  border-radius: 50%; border: 2px solid var(--card);
+  background: var(--sc); cursor: pointer;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.color-dot[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.subject-swatch, .color-dot { --sc: var(--subj-7); }
+[data-color="0"].subject-swatch, [data-color="0"].color-dot { --sc: var(--subj-0); }
+[data-color="1"].subject-swatch, [data-color="1"].color-dot { --sc: var(--subj-1); }
+[data-color="2"].subject-swatch, [data-color="2"].color-dot { --sc: var(--subj-2); }
+[data-color="3"].subject-swatch, [data-color="3"].color-dot { --sc: var(--subj-3); }
+[data-color="4"].subject-swatch, [data-color="4"].color-dot { --sc: var(--subj-4); }
+[data-color="5"].subject-swatch, [data-color="5"].color-dot { --sc: var(--subj-5); }
+[data-color="6"].subject-swatch, [data-color="6"].color-dot { --sc: var(--subj-6); }
+[data-color="7"].subject-swatch, [data-color="7"].color-dot { --sc: var(--subj-7); }
 
 /* ---------- 바이트 게이지 ---------- */
 .spool {
@@ -267,3 +290,5 @@ dialog.modal::backdrop { background: rgba(16, 24, 40, .35); }
 }
 .empty .hand { font-size: 1.05rem; color: var(--ink); }
 .empty p { margin: 0; }
+.subject-manager form { flex-wrap: nowrap; }
+.subject-manager form .input { max-width: 320px; }

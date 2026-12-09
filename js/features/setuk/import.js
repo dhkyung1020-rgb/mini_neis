@@ -2,7 +2,8 @@
 // 같은 과목·같은 이름의 단원/활동이 이미 있으면 합치고, 이미 있는 문장은 다시 넣지 않는다.
 import { h } from '../../ui/dom.js';
 import { newId } from '../../core/ids.js';
-import { SUBJECTS } from '../../core/schema.js';
+import { subjectOrder, getSubjects, saveSubjects } from '../../core/subjects.js';
+import { subjectBadge } from '../subjects.js';
 import { openDialog } from '../../ui/modal.js';
 import { toast } from '../../ui/toast.js';
 import { byOrder } from './common.js';
@@ -28,10 +29,12 @@ export async function openImportLastYear({ store }) {
     if (!units.length) { tree.replaceChildren(h('p.muted', {}, '이 학년도에는 문장 은행이 비어 있어요.')); return; }
 
     const nodes = [];
-    for (const subject of SUBJECTS) {
+    const ord = subjectOrder(store);
+    const subjectIds = [...new Set(units.map((u) => u.subject))].sort((a, b) => ord(a) - ord(b));
+    for (const subject of subjectIds) {
       const us = units.filter((u) => u.subject === subject);
       if (!us.length) continue;
-      nodes.push(h('h3.small', { style: { margin: '8px 0 2px' } }, h('span.subject', { dataset: { subject } }, subject)));
+      nodes.push(h('h3.small', { style: { margin: '8px 0 2px' } }, subjectBadge(store, subject)));
       for (const u of us) {
         const acts = (src.bank_activities || []).filter((a) => a.unitId === u.id).sort(byOrder);
         const unitBox = h('input', { type: 'checkbox', checked: true, dataset: { unit: u.id }, 'aria-label': `단원 ${u.name} 전체` });
@@ -87,6 +90,7 @@ export async function openImportLastYear({ store }) {
 
 function copyInto(store, src, pickedActIds) {
   const year = store.year;
+  ensureSubjects(store, src);
   const counts = { units: 0, acts: 0, sentences: 0 };
   const srcActs = (src.bank_activities || []).filter((a) => pickedActIds.has(a.id));
   const srcUnits = (src.bank_units || []).filter((u) => srcActs.some((a) => a.unitId === u.id)).sort(byOrder);
@@ -115,4 +119,13 @@ function copyInto(store, src, pickedActIds) {
     }
   }
   return counts;
+}
+
+/** 가져온 문장의 과목이 내 과목 목록에 없으면 (작년 설정 이름으로) 넣어 둔다 */
+function ensureSubjects(store, src) {
+  const mine = getSubjects(store);
+  const srcList = (src.settings || []).find((r) => r.id === 'subjects')?.value || [];
+  const missing = [...new Set((src.bank_units || []).map((u) => u.subject))].filter((id) => !mine.some((s) => s.id === id));
+  if (!missing.length) return;
+  saveSubjects(store, [...mine, ...missing.map((id, i) => srcList.find((s) => s.id === id) || { id, name: id, color: (mine.length + i) % 8 })]);
 }

@@ -22,10 +22,14 @@
 .seg button:hover { background: var(--card-2); color: var(--ink); }
 .seg button[aria-checked="true"] { background: var(--thread); color: #fff; }
 :root[data-theme="dark"] .seg button[aria-checked="true"] { color: #10151c; }
-.seg-subject button[data-subject="기술1"] { --thread: var(--tech-1); }
-.seg-subject button[data-subject="기술2"] { --thread: var(--tech-2); }
-.seg-subject button[data-subject="가정1"] { --thread: var(--home-1); }
-.seg-subject button[data-subject="가정2"] { --thread: var(--home-2); }
+.seg-subject button[data-color="0"] { --thread: var(--subj-0); }
+.seg-subject button[data-color="1"] { --thread: var(--subj-1); }
+.seg-subject button[data-color="2"] { --thread: var(--subj-2); }
+.seg-subject button[data-color="3"] { --thread: var(--subj-3); }
+.seg-subject button[data-color="4"] { --thread: var(--subj-4); }
+.seg-subject button[data-color="5"] { --thread: var(--subj-5); }
+.seg-subject button[data-color="6"] { --thread: var(--subj-6); }
+.seg-subject button[data-color="7"] { --thread: var(--subj-7); }
 .seg-class button { min-width: 44px; padding: 0 8px; font-variant-numeric: tabular-nums; }
 
 /* ---------- 도구 막대 ---------- */

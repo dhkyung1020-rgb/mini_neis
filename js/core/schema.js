@@ -15,7 +15,6 @@ export const YEAR_TABLES = [
 
 export const TABLES = [...GLOBAL_TABLES, ...YEAR_TABLES];
 
-export const SUBJECTS = ['기술1', '가정1', '기술2', '가정2'];
 export const LEVELS = ['A', 'B', 'C'];
 export const SEMESTERS = [1, 2];
 

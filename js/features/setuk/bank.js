@@ -1,7 +1,9 @@
 // 문장 은행: 과목 → 단원 → 수업활동 → A/B/C → 변형 문장
 import { h } from '../../ui/dom.js';
 import { newId } from '../../core/ids.js';
-import { SUBJECTS, LEVELS } from '../../core/schema.js';
+import { LEVELS } from '../../core/schema.js';
+import { getSubjects, findSubject } from '../../core/subjects.js';
+import { subjectManager } from '../subjects.js';
 import { countBytes } from '../../core/bytes.js';
 import { getSetting } from '../../core/settings.js';
 import { confirmBox } from '../../ui/modal.js';
@@ -13,7 +15,7 @@ const expanded = new Set(); // 문장 칸을 펼친 활동 id
 export function renderBank(ctx) {
   const { store } = ctx;
   const root = h('div.bank');
-  let subject = viewState().bankSubject || '기술1';
+  let subject = viewState().bankSubject;
 
   const rerender = () => {
     const y = window.scrollY;
@@ -153,22 +155,32 @@ export function renderBank(ctx) {
   }
 
   function build() {
+    const subjects = getSubjects(store);
+    if (!subjects.length) {
+      return [h('section.card', { 'aria-labelledby': 'bk-subj' },
+        h('h3.card-title', { id: 'bk-subj' }, '먼저 과목을 넣어 주세요'),
+        h('p.muted.small', {}, '과목마다 단원 → 수업활동 → 성취수준별 문장을 쌓아 두고 해마다 다시 써요.'),
+        subjectManager(store, { onChange: rerender }))];
+    }
+    if (!subjects.some((s) => s.id === subject)) subject = subjects[0].id;
+    const subjName = findSubject(store, subject).name;
     const units = store.where('bank_units', (u) => u.subject === subject).sort(byOrder);
     return [
       h('div.toolbar', {},
         segmented({
           label: '과목', value: subject,
-          options: SUBJECTS.map((s) => ({ value: s, label: s, dataset: { subject: s } })),
+          options: subjects.map((s) => ({ value: s.id, label: s.name, dataset: { color: s.color } })),
           onChange: (v) => { subject = v; saveViewState({ bankSubject: v }); rerender(); },
           className: 'seg-subject',
         }),
+        h('a.btn.btn-ghost.btn-sm', { href: '#/settings', 'aria-label': '과목 추가·편집 (설정으로 이동)' }, '과목 편집'),
         h('span.spacer'),
         h('button.btn', {
           type: 'button', 'aria-label': '이전 학년도 문장 가져오기',
           onclick: async () => { if (await openImportLastYear(ctx)) rerender(); },
         }, '작년 문장 가져오기'),
-        h('button.btn.btn-primary', { type: 'button', 'aria-label': `${subject}에 단원 추가`, onclick: addUnit }, '+ 단원 추가')),
-      h('p.muted.small', {}, `${store.year}학년도 ${subject} 문장 은행이에요. 단원과 수업활동은 ↑↓로 순서를 바꾸고, 조합할 때도 이 순서대로 문장이 이어져요.`),
+        h('button.btn.btn-primary', { type: 'button', 'aria-label': `${subjName}에 단원 추가`, onclick: addUnit }, '+ 단원 추가')),
+      h('p.muted.small', {}, `${store.year}학년도 ${subjName} 문장 은행이에요. 단원과 수업활동은 ↑↓로 순서를 바꾸고, 조합할 때도 이 순서대로 문장이 이어져요.`),
       units.length
         ? h('div.stack', {}, units.map((u) => unitCard(u, units)))
         : h('div.card', {}, h('div.empty', {},

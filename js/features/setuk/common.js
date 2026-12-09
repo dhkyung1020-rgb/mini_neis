@@ -2,6 +2,7 @@
 import { h } from '../../ui/dom.js';
 import { newId } from '../../core/ids.js';
 import { getSetting, setSetting } from '../../core/settings.js';
+import { getSubjects, addSubject } from '../../core/subjects.js';
 
 export const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
@@ -41,16 +42,18 @@ export function seedExampleOnce(store) {
   if (getSetting(store, 'exampleSeeded')) return;
   if (store.all('bank_units').length) { setSetting(store, 'exampleSeeded', true); return; }
   const year = store.year;
+  // 과목이 하나도 없으면 지우거나 이름을 바꿔 쓸 수 있는 예시 과목을 하나 만든다
+  const subject = getSubjects(store)[0] || addSubject(store, '예시 과목');
   const unitId = newId('u');
   const actId = newId('a');
-  store.put('bank_units', { id: unitId, year, subject: '기술1', name: '(예시) 기술의 발달과 생활', order: 0 });
-  store.put('bank_activities', { id: actId, year, unitId, name: '(예시) 생활 속 기술 제품 조사 발표', order: 0, semester: 0 });
+  store.put('bank_units', { id: unitId, year, subject: subject.id, name: '(예시) 1단원', order: 0 });
+  store.put('bank_activities', { id: actId, year, unitId, name: '(예시) 모둠 탐구 발표', order: 0, semester: 0 });
   const S = [
-    ['A', '생활 속 기술 제품을 조사하여 기술 발달이 생활 방식에 끼친 영향을 근거를 들어 논리적으로 발표함.'],
-    ['A', '일상에서 쓰는 기술 제품의 변화 과정을 체계적으로 조사하고, 기술 발달이 삶에 준 영향을 구체적 사례로 설명함.'],
-    ['B', '생활 속 기술 제품을 조사하여 기술 발달이 생활에 준 영향을 발표함.'],
-    ['B', '주변의 기술 제품을 조사하고 기술 발달로 달라진 생활 모습을 정리하여 발표함.'],
-    ['C', '생활 속 기술 제품을 조사하고 그 특징을 정리함.'],
+    ['A', '모둠 탐구에서 주제를 깊이 있게 조사하고, 근거를 들어 자신의 생각을 논리적으로 발표함.'],
+    ['A', '탐구 주제와 관련된 자료를 체계적으로 정리하고, 구체적 사례를 들어 핵심 내용을 설명함.'],
+    ['B', '모둠 탐구에 성실히 참여하여 조사한 내용을 정리해 발표함.'],
+    ['B', '주어진 탐구 주제를 조사하고 핵심 내용을 정리하여 발표함.'],
+    ['C', '모둠 탐구에 참여하여 조사한 내용을 정리함.'],
   ];
   S.forEach(([level, text], i) => store.put('bank_sentences', { id: newId('s'), year, activityId: actId, level, text, order: i }));
   setSetting(store, 'exampleSeeded', true);

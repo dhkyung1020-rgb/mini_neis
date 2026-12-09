@@ -48,9 +48,9 @@
   --thread-library:  #6a4bc4;
   --thread-settings: #475569;
 
-  /* 과목: 1은 밝게, 2는 진하게 */
-  --tech-1: #4d7c0f;  --tech-2: #33520a;   /* 올리브 */
-  --home-1: #c23a55;  --home-2: #9b1c3a;   /* 코랄 */
+  /* 과목 색 8가지 (과목마다 선생님이 고름) — 흰 바탕 글자 대비 4.5:1 이상 */
+  --subj-0: #2b5cb8; --subj-1: #4d7c0f; --subj-2: #c23a55; --subj-3: #9a6200;
+  --subj-4: #0f766e; --subj-5: #6a4bc4; --subj-6: #c2410c; --subj-7: #475569;
 
   --ok:     #1f7a3d;
   --warn:   #a35a00;
@@ -90,8 +90,8 @@
   --thread-library:  #b6a1f0;
   --thread-settings: #b0b8c3;
 
-  --tech-1: #a9c46a;  --tech-2: #cfe39a;
-  --home-1: #f08ba0;  --home-2: #ffb4c3;
+  --subj-0: #86a9f0; --subj-1: #a9c46a; --subj-2: #f08ba0; --subj-3: #e5b553;
+  --subj-4: #5cc8b8; --subj-5: #b6a1f0; --subj-6: #f39a6b; --subj-7: #b0b8c3;
 
   --ok:     #74c98d;
   --warn:   #f0b552;
