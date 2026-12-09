@@ -1,11 +1,15 @@
 // 로그인·회원가입·세션
 //
+// 연결 키는 선생님 비밀번호로 잠가서(vault.js) 주소록에 보관한다.
+// 어느 컴퓨터에서든 아이디·비밀번호로 로그인하면 브라우저가 키를 풀어 개인 스크립트에 연결한다.
+//
 // 원격 모드: 주소록 스크립트(ADDRESSBOOK_URL)에서 공용 비밀번호와 계정을 확인한다.
 // 체험 모드: 주소록이 아직 없을 때. 계정을 이 브라우저(localStorage)에만 만든다.
 //           공용 비밀번호는 코드에 넣지 않으므로 체험 모드에서는 확인하지 않는다.
 
 import { ADDRESSBOOK_URL, IDLE_LOGOUT_MINUTES } from '../config.js';
 import { postJSON, ApiError } from './api.js';
+import { sealLinkKey, openLinkKey, isSealed } from './vault.js';
 
 export const authMode = () => (ADDRESSBOOK_URL ? 'remote' : 'demo');
 
@@ -34,14 +38,16 @@ export async function checkShared(shared) {
 export async function signup({ shared, userId, password, scriptUrl = '', linkKey = '' }) {
   const bad = validateCredentials(userId, password);
   if (bad) throw new ApiError(bad, { code: 'INVALID' });
+  // 연결 키는 비밀번호로 잠가서 보낸다 (주소록 관리자도 볼 수 없음)
+  const sealed = await sealLinkKey(linkKey, password);
   if (authMode() === 'remote') {
-    await call('signup', { shared, userId, password, scriptUrl, linkKey });
+    await call('signup', { shared, userId, password, scriptUrl, linkKey: sealed });
     return;
   }
   const users = demoUsers();
   if (users[userId.toLowerCase()]) throw new ApiError('이미 있는 아이디예요.', { code: 'EXISTS' });
   const salt = randomHex(16);
-  users[userId.toLowerCase()] = { userId, salt, hash: await sha256Hex(salt + password), scriptUrl, linkKey, createdAt: new Date().toISOString() };
+  users[userId.toLowerCase()] = { userId, salt, hash: await sha256Hex(salt + password), scriptUrl, linkKey: sealed, createdAt: new Date().toISOString() };
   localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
 }
 
@@ -49,17 +55,65 @@ export async function login({ shared, userId, password }) {
   const bad = validateCredentials(userId, password);
   if (bad) throw new ApiError('아이디 또는 비밀번호가 맞지 않아요.', { code: 'AUTH' });
   let session;
+  let storedKey;
   if (authMode() === 'remote') {
     const d = await call('login', { shared, userId, password });
-    session = { mode: 'remote', userId: d.userId, scriptUrl: d.scriptUrl, linkKey: d.linkKey, token: d.token, tokenExp: d.exp };
+    storedKey = d.linkKey;
+    session = { mode: 'remote', userId: d.userId, scriptUrl: d.scriptUrl, token: d.token, tokenExp: d.exp };
   } else {
     const u = demoUsers()[userId.toLowerCase()];
     if (!u || u.hash !== await sha256Hex(u.salt + password)) throw new ApiError('아이디 또는 비밀번호가 맞지 않아요.', { code: 'AUTH' });
-    session = { mode: 'demo', userId: u.userId, scriptUrl: u.scriptUrl, linkKey: u.linkKey };
+    storedKey = u.linkKey;
+    session = { mode: 'demo', userId: u.userId, scriptUrl: u.scriptUrl };
+  }
+  // 잠긴 연결 키를 방금 넣은 비밀번호로 푼다 (이 브라우저 안에서만)
+  const linkKey = await openLinkKey(storedKey, password);
+  session.linkKey = linkKey || '';
+  // 관리자가 비밀번호를 초기화하면 예전 비밀번호로 잠긴 키는 풀 수 없다 → 다시 넣어야 함
+  session.linkKeyMissing = Boolean(session.scriptUrl) && !linkKey;
+  // 예전 방식(평문)으로 저장된 키는 이번에 잠가서 다시 저장
+  if (linkKey && storedKey && !isSealed(storedKey)) {
+    try { await saveLink({ session, scriptUrl: session.scriptUrl, linkKey, password }); } catch { /* 다음 로그인 때 다시 시도 */ }
   }
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   touch();
   return session;
+}
+
+/**
+ * 개인 스크립트 주소·연결 키를 등록하거나 바꾼다. 연결 키를 잠가야 하므로 비밀번호가 필요하다.
+ */
+export async function saveLink({ session, scriptUrl, linkKey, password }) {
+  const sealed = await sealLinkKey(linkKey, password);
+  if (session.mode === 'remote') {
+    await call('updateLink', { token: session.token, scriptUrl, linkKey: sealed });
+  } else {
+    const users = demoUsers();
+    const u = users[session.userId.toLowerCase()];
+    if (!u || u.hash !== await sha256Hex(u.salt + password)) throw new ApiError('비밀번호가 맞지 않아요.', { code: 'AUTH' });
+    Object.assign(u, { scriptUrl, linkKey: sealed });
+    localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
+  }
+  Object.assign(session, { scriptUrl, linkKey, linkKeyMissing: false });
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+}
+
+/** 비밀번호 바꾸기: 연결 키도 새 비밀번호로 다시 잠가서 함께 저장 */
+export async function changePassword({ session, password, newPassword }) {
+  const bad = validateCredentials(session.userId, newPassword);
+  if (bad) throw new ApiError(bad, { code: 'INVALID' });
+  const sealed = await sealLinkKey(session.linkKey || '', newPassword);
+  if (session.mode === 'remote') {
+    await call('changePassword', { token: session.token, password, newPassword, linkKey: sealed });
+  } else {
+    const users = demoUsers();
+    const u = users[session.userId.toLowerCase()];
+    if (!u || u.hash !== await sha256Hex(u.salt + password)) throw new ApiError('지금 비밀번호가 맞지 않아요.', { code: 'AUTH' });
+    u.salt = randomHex(16);
+    u.hash = await sha256Hex(u.salt + newPassword);
+    u.linkKey = sealed;
+    localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
+  }
 }
 
 /* ---------- 세션 ---------- */

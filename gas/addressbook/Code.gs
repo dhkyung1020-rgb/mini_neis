@@ -1,7 +1,8 @@
 /**
  * 아주 나이스 — 주소록 스크립트 (관리자 1명만 소유)
  *
- * 저장하는 것: ① 사용자 목록(아이디, 비밀번호 해시, 개인 스크립트 주소, 연결 키, 가입일)
+ * 저장하는 것: ① 사용자 목록(아이디, 비밀번호 해시, 개인 스크립트 주소, 잠긴 연결 키, 가입일)
+ *               연결 키는 선생님 브라우저에서 본인 비밀번호로 암호화된 채로 온다. 관리자도 풀 수 없다.
  *             ② 공용 문장 보관함(양식 문장만. 학생 정보 없음)
  * 학생 기록은 절대 저장하지 않는다.
  *
@@ -47,9 +48,10 @@ function resetPassword() {
     var found = findUser_(USER_ID);
     if (!found) { Logger.log('그런 아이디가 없습니다: ' + USER_ID); return; }
     var salt = Utilities.getUuid();
-    found.sheet.getRange(found.row, 2, 1, 2).setValues([[salt, hashPassword_(salt, temp)]]);
+    // 연결 키는 예전 비밀번호로 잠겨 있어 더는 풀 수 없으므로 비운다 (선생님이 로그인 후 다시 입력)
+    found.sheet.getRange(found.row, 2, 1, 4).setValues([[salt, hashPassword_(salt, temp), found.data.scriptUrl, '']]);
     CacheService.getScriptCache().remove('fail:' + USER_ID.toLowerCase());
-    Logger.log(USER_ID + ' 임시 비밀번호: ' + temp + '  (선생님께 전달 후 로그인하여 바꾸도록 안내하세요)');
+    Logger.log(USER_ID + ' 임시 비밀번호: ' + temp + '  (선생님께 전달하세요. 로그인 후 설정에서 연결 키를 다시 넣어야 해요)');
   } finally { lock.releaseLock(); }
 }
 
@@ -141,7 +143,8 @@ var ACTIONS = {
       var found = findUser_(userId);
       if (!found || hashPassword_(found.data.salt, String(b.password || '')) !== found.data.pwHash) throw userError_('지금 비밀번호가 맞지 않아요.', 'AUTH');
       var salt = Utilities.getUuid();
-      found.sheet.getRange(found.row, 2, 1, 2).setValues([[salt, hashPassword_(salt, next)]]);
+      // 연결 키는 브라우저가 새 비밀번호로 다시 잠가서 보낸다
+      found.sheet.getRange(found.row, 2, 1, 4).setValues([[salt, hashPassword_(salt, next), found.data.scriptUrl, String(b.linkKey || '')]]);
     } finally { lock.releaseLock(); }
     return true;
   },

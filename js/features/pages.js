@@ -5,6 +5,7 @@ import { applyTheme, getThemePref } from '../ui/chrome.js';
 import { toast } from '../ui/toast.js';
 import { getSubjects } from '../core/subjects.js';
 import { subjectManager } from './subjects.js';
+import { accountCard } from './account.js';
 
 function pageHead(title, sub) {
   return h('div.page-head', {}, h('div', {}, h('h2.page-title', {}, title), h('p.page-sub', {}, sub)));
@@ -22,7 +23,7 @@ export const renderHomeroom = () => h('div', {}, pageHead('담임(행발)', '키
 export const renderLibrary = () => h('div', {}, pageHead('문장 보관함', '내 보관함과 선생님들이 함께 쓰는 공용 보관함이에요.'), comingSoon(7, '문장 보관함'));
 
 /* ---------- ⚙️ 설정 (테마 + 백업) ---------- */
-export function renderSettings({ store }) {
+export function renderSettings({ store, session }) {
   const pref = getThemePref();
   const themeRadios = [['system', '시스템 설정 따르기'], ['light', '밝게'], ['dark', '어둡게']].map(([v, label]) =>
     h('label.chip', {},
@@ -82,6 +83,7 @@ export function renderSettings({ store }) {
         h('h3.card-title', { id: 'st-subj' }, h('span.hand', {}, '과목')),
         h('p.muted.small', {}, '가르치는 과목을 넣어요. 교과와 상관없이 쓸 수 있고, 한 과목을 학년·학기별로 나눠도 돼요(예: 국어1, 국어2).'),
         subjectManager(store, { onChange: drawShare })),
+      session && accountCard(session),
       h('section.card', { 'aria-labelledby': 'st-theme' },
         h('h3.card-title', { id: 'st-theme' }, h('span.hand', {}, '화면 테마')),
         h('div.row', { role: 'radiogroup', 'aria-label': '화면 테마' }, themeRadios)),

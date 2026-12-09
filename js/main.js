@@ -22,6 +22,7 @@ const ROUTES = {
 const YEAR_KEY = 'ajunice:year';
 
 let store = null;
+let session = null;
 
 function parseHash() {
   const [r, sub] = location.hash.replace(/^#\/?/, '').split('/');
@@ -36,7 +37,7 @@ function render() {
   cleanups.forEach((fn) => fn());
   cleanups = [];
   markTab(route);
-  $('#main').replaceChildren(ROUTES[route]({ store, year: store.year, sub, onCleanup: (fn) => cleanups.push(fn) }));
+  $('#main').replaceChildren(ROUTES[route]({ store, session, year: store.year, sub, onCleanup: (fn) => cleanups.push(fn) }));
 }
 
 function go(route) {
@@ -99,7 +100,8 @@ function showCover() {
 }
 
 /* ---------- 작업 화면 ---------- */
-async function enterApp(session) {
+async function enterApp(s) {
+  session = s;
   document.title = '아주 나이스 · 생활기록부 작성·보관';
   // 6단계에서 session.scriptUrl 로 개인 스크립트에 연결한다. 지금은 사용자별 브라우저 저장소.
   store = createStore(createMockAdapter(session.userId));
@@ -128,6 +130,9 @@ async function enterApp(session) {
   await store.load(year);
   render();
   $('#main').focus();
+  if (session.linkKeyMissing) {
+    toast('연결 키를 다시 넣어 주세요. (설정 → 계정과 연결)', 'warn', 8000);
+  }
 }
 
 function boot() {
