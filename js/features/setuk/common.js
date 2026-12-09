@@ -57,7 +57,7 @@ export function seedExampleOnce(store) {
 }
 
 /** 화면 상태(학기·과목·반 등)를 탭을 옮겨도 기억 */
-const VIEW_KEY = 'hanttam:setukView';
+const VIEW_KEY = 'ajunice:setukView';
 export function viewState() {
   try { return JSON.parse(sessionStorage.getItem(VIEW_KEY)) || {}; } catch { return {}; }
 }

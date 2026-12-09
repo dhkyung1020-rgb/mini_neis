@@ -3,35 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>한땀 · 생활기록부 작업대</title>
-  <meta name="description" content="중학교 기술·가정 교사를 위한 생활기록부 작성·보관 작업대">
+  <title>아주 나이스 · 생활기록부 작성·보관</title>
+  <meta name="description" content="중학교 기술·가정 교사를 위한 생활기록부 작성·보관 도구">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>
     // 첫 화면 깜빡임 방지: 저장된 테마(또는 시스템 설정)를 먼저 적용
     (function () {
-      var pref = localStorage.getItem('hanttam:theme') || 'system';
+      var pref = localStorage.getItem('ajunice:theme') || 'system';
       var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     })();
   </script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- 꾸밈 글꼴: 로고 글자에 필요한 글자만 내려받음 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&amp;display=swap&amp;text=%EC%95%84%EC%A3%BC%EB%82%98%EC%9D%B4%EC%8A%A4">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/setuk.css">
+  <link rel="stylesheet" href="assets/css/cover.css">
 </head>
 <body>
+  <!-- 표지(로그인). 로그인하면 숨기고 #app 을 보여준다 -->
+  <div id="cover" hidden></div>
+
+  <div id="app" hidden>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
   <header class="topbar">
-    <div class="brand">
-      <svg class="brand-needle" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <rect x="1" y="1" width="22" height="22" rx="6" fill="var(--thread)"/>
-        <path d="M6 12 H18" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/>
-      </svg>
-      <h1 class="brand-name">한땀</h1>
+    <div class="brand" id="brand">
+      <!-- 로고는 js/ui/logo.js 가 그린다 -->
       <span class="brand-sub">생활기록부 작성·보관</span>
     </div>
 
@@ -53,7 +58,7 @@
       <div class="user-menu">
         <button type="button" id="user-menu-btn" class="btn btn-ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu-list" aria-label="사용자 메뉴 열기">
           <span class="avatar" aria-hidden="true">👤</span>
-          <span id="user-name">체험 모드</span>
+          <span id="user-name"></span>
         </button>
         <ul id="user-menu-list" class="menu" role="menu" hidden>
           <li role="none"><button role="menuitemradio" data-theme-choice="system" aria-label="테마: 시스템 설정 따르기">🖥️ 시스템 설정 따르기</button></li>
@@ -77,6 +82,7 @@
   </nav>
 
   <main id="main" role="tabpanel" tabindex="-1"></main>
+  </div>
 
   <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 

@@ -41,7 +41,7 @@ export function renderSettings({ store }) {
     if (!file) return;
     try {
       const backup = JSON.parse(await file.text());
-      if (backup.app !== 'hanttam') throw new Error('한땀 백업 파일이 아니에요');
+      if (backup.app !== 'ajunice') throw new Error('아주 나이스 백업 파일이 아니에요');
       if (!confirm('지금 데이터를 백업 파일 내용으로 바꿀까요? 되돌릴 수 없어요.')) return;
       await store.flush();
       await store.adapter.importAll(backup);
@@ -55,7 +55,7 @@ export function renderSettings({ store }) {
     await store.flush();
     const backup = await store.adapter.exportAll();
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `hanttam-backup-${new Date().toISOString().slice(0, 10)}.json` });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `ajunice-backup-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
     URL.revokeObjectURL(a.href);
   }

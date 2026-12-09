@@ -10,6 +10,7 @@ body {
   min-height: 100vh;
   font-family: var(--font-body);
   font-size: 14px;
+  letter-spacing: -.005em;
   line-height: 1.6;
   color: var(--ink);
   background-color: var(--paper);

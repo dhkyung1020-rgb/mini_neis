@@ -1,0 +1,109 @@
+/* ==========================================================
+   로고 + 표지(로그인)
+   ========================================================== */
+
+/* ---------- 로고 ---------- */
+.logo { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); line-height: 1; }
+.logo-mark { flex: none; display: block; }
+.logo-word { display: inline-flex; align-items: baseline; gap: .28em; white-space: nowrap; }
+.logo-aju {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: .62em;
+  letter-spacing: -.02em;
+  color: var(--ink-soft);
+}
+.logo-nice {
+  font-family: var(--font-display);
+  /* 꾸밈 글꼴을 못 불러오면 Pretendard 900 으로 대신 그린다.
+     꾸밈 글꼴은 굵기가 하나뿐이라 가짜 굵게(font-synthesis)는 끈다. */
+  font-weight: 900;
+  font-synthesis: none;
+  letter-spacing: -.01em;
+  color: var(--logo-b);
+}
+:root[data-theme="dark"] .logo-nice { color: var(--logo-a); }
+
+.logo-sm { font-size: 1.45rem; }
+.logo-lg { font-size: 3.2rem; gap: 14px; }
+
+/* ---------- 표지 ---------- */
+#cover:not([hidden]) { min-height: 100vh; display: flex; }
+.cover {
+  flex: 1;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(900px 500px at 12% 8%, color-mix(in srgb, var(--logo-a) 12%, transparent), transparent 70%),
+    radial-gradient(700px 420px at 92% 90%, color-mix(in srgb, var(--logo-spark) 12%, transparent), transparent 70%),
+    var(--paper);
+}
+.cover-inner {
+  flex: 1;
+  width: 100%; max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 32px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 420px);
+  gap: 56px;
+  align-items: center;
+}
+.cover-hero { display: flex; flex-direction: column; gap: 24px; }
+.cover-lead { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.5; color: var(--ink); letter-spacing: -.02em; }
+.cover-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.cover-points li {
+  display: flex; flex-direction: column; gap: 2px;
+  padding-left: 18px;
+  border-left: 3px solid color-mix(in srgb, var(--logo-a) 45%, var(--line));
+}
+.cover-points strong { font-size: 1rem; }
+.cover-points span { color: var(--ink-soft); font-size: .92rem; }
+
+.auth-card {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 28px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 32px rgba(16, 24, 40, .08);
+}
+.auth-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 8px; background: var(--card-2); }
+.auth-tabs button {
+  min-height: 34px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink-soft); font-weight: 700; cursor: pointer;
+}
+.auth-tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(16,24,40,.06); }
+
+.input-lg { min-height: 42px; font-size: 1rem; }
+.btn-lg { min-height: 44px; font-size: 1rem; width: 100%; --thread: var(--logo-b); }
+:root[data-theme="dark"] .btn-lg { --thread: var(--logo-a); }
+.field-hint { margin: 0; font-size: .82rem; color: var(--ink-soft); }
+.grid-2.tight { gap: 12px; grid-template-columns: 1fr 1fr; }
+
+.step-label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; font-size: .92rem; }
+.step-label.done { color: var(--ok); font-size: .85rem; }
+.step-dot {
+  display: inline-grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--logo-b); color: #fff; font-size: .75rem; font-weight: 800;
+}
+.step-label.done .step-dot { background: var(--ok); }
+
+.demo-badge {
+  margin: 0; padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--warn-bg); color: var(--ink);
+  font-size: .85rem;
+}
+.auth-msg { margin: 0; font-size: .9rem; font-weight: 600; color: var(--danger); min-height: 1.2em; }
+.auth-msg:empty { display: none; }
+.auth-msg[data-kind="info"] { color: var(--ink); background: var(--info-bg); padding: 8px 12px; border-radius: 8px; font-weight: 500; }
+
+.more summary { cursor: pointer; color: var(--ink-soft); font-size: .88rem; font-weight: 700; }
+
+.cover-foot { padding: 16px; text-align: center; color: var(--ink-soft); font-size: .82rem; }
+
+@media (max-width: 900px) {
+  .cover-inner { grid-template-columns: 1fr; gap: 32px; padding-top: 32px; }
+  .logo-lg { font-size: 2.6rem; }
+}

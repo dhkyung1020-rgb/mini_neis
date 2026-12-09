@@ -1,11 +1,13 @@
 /* ==========================================================
-   한땀 — 디자인 토큰 「정돈된 작업 화면」
+   아주 나이스 — 디자인 토큰 「정돈된 작업 화면」
    흰 카드 + 옅은 회색 바탕 + 1px 실선. 탭마다 강조색 하나만 쓴다.
    글자 대비는 WCAG AA(4.5:1) 이상.
    ========================================================== */
 :root {
-  /* 뉴굴림: 학교 PC(Windows)에 기본 설치. 없는 컴퓨터(맥 등)는 굴림 → Pretendard 순으로 대체 */
-  --font-body: "New Gulim", "새굴림", NewGulim, Gulim, "굴림", "Pretendard Variable", Pretendard, -apple-system, sans-serif;
+  /* 본문: Pretendard (깔끔한 고딕). 불러오지 못하면 맑은 고딕 */
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+  /* 꾸밈 글꼴: 로고·표지 제목에만 */
+  --font-display: "Black Han Sans", "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
   --font-hand: var(--font-body);
 
   --radius-s: 4px;
@@ -60,6 +62,10 @@
   --lv-a: #2b5cb8;
   --lv-b: #4d7c0f;
   --lv-c: #c2410c;
+
+  --logo-a: #2f6fe0;
+  --logo-b: #1f4fb0;
+  --logo-spark: #f6b93b;
 }
 
 /* ---------- 어둡게 ---------- */
@@ -97,4 +103,8 @@
   --lv-a: #86a9f0;
   --lv-b: #a9c46a;
   --lv-c: #f39a6b;
+
+  --logo-a: #5b8ff0;
+  --logo-b: #3567d0;
+  --logo-spark: #f6c453;
 }

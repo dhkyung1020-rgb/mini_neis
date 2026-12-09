@@ -1,12 +1,16 @@
-// 한땀 — 앱 시작점
+// 아주 나이스 — 앱 시작점
+// 세션이 없으면 표지(로그인)를, 있으면 작업 화면을 띄운다.
 import { $ } from './ui/dom.js';
 import { createStore } from './core/store.js';
 import { createMockAdapter } from './core/adapter-mock.js';
 import { currentSchoolYear } from './core/schema.js';
-import { bindSaveStatus, bindUserMenu, bindTabs, markTab, fillYearSelect } from './ui/chrome.js';
+import { getSession, clearSession, watchIdle } from './core/auth.js';
+import { bindSaveStatus, bindUserMenu, bindTabs, markTab, fillYearSelect, applyTheme } from './ui/chrome.js';
+import { logo } from './ui/logo.js';
 import { toast } from './ui/toast.js';
 import * as pages from './features/pages.js';
 import { renderSetuk } from './features/setuk/index.js';
+import { renderCover } from './features/cover.js';
 
 const ROUTES = {
   setuk: renderSetuk,
@@ -15,10 +19,9 @@ const ROUTES = {
   library: pages.renderLibrary,
   settings: pages.renderSettings,
 };
-const YEAR_KEY = 'hanttam:year';
+const YEAR_KEY = 'ajunice:year';
 
-// 2단계: 브라우저 저장소(mock)로 동작. 6·7단계에서 로그인 후 원격 저장소로 바뀐다.
-const store = createStore(createMockAdapter());
+let store = null;
 
 function parseHash() {
   const [r, sub] = location.hash.replace(/^#\/?/, '').split('/');
@@ -33,8 +36,7 @@ function render() {
   cleanups.forEach((fn) => fn());
   cleanups = [];
   markTab(route);
-  const main = $('#main');
-  main.replaceChildren(ROUTES[route]({ store, year: store.year, sub, onCleanup: (fn) => cleanups.push(fn) }));
+  $('#main').replaceChildren(ROUTES[route]({ store, year: store.year, sub, onCleanup: (fn) => cleanups.push(fn) }));
 }
 
 function go(route) {
@@ -63,6 +65,14 @@ async function changeYear(year) {
   }
 }
 
+/** 저장을 마치고 로그아웃 → 표지로 (새로 불러와 상태를 깨끗이) */
+async function logout(notice) {
+  try { await store?.flush(); } catch { /* 저장 실패해도 로그아웃은 진행 */ }
+  clearSession(notice);
+  history.replaceState(null, '', location.pathname);
+  location.reload();
+}
+
 function bindShortcuts() {
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -73,7 +83,30 @@ function bindShortcuts() {
   });
 }
 
-async function start() {
+/* ---------- 표지 ---------- */
+function showCover() {
+  document.title = '아주 나이스 · 로그인';
+  $('#app').hidden = true;
+  const cover = $('#cover');
+  cover.replaceChildren(renderCover({
+    onLogin: (session) => {
+      cover.hidden = true;
+      cover.replaceChildren();
+      enterApp(session);
+    },
+  }));
+  cover.hidden = false;
+}
+
+/* ---------- 작업 화면 ---------- */
+async function enterApp(session) {
+  document.title = '아주 나이스 · 생활기록부 작성·보관';
+  // 6단계에서 session.scriptUrl 로 개인 스크립트에 연결한다. 지금은 사용자별 브라우저 저장소.
+  store = createStore(createMockAdapter(session.userId));
+
+  $('#brand').prepend(logo({ size: 'sm' }));
+  $('#user-name').textContent = session.userId + (session.mode === 'demo' ? ' (체험)' : '');
+
   const thisYear = currentSchoolYear();
   const years = [];
   for (let y = 2025; y <= thisYear + 1; y++) years.push(y);
@@ -85,16 +118,28 @@ async function start() {
   select.addEventListener('change', () => changeYear(Number(select.value)));
 
   bindSaveStatus(store);
-  bindUserMenu({ onLogout: async () => { await store.flush(); toast('체험 모드에서는 로그아웃이 없어요. (7단계에서 연결)', 'info'); } });
+  bindUserMenu({ onLogout: () => logout('로그아웃했어요.') });
   bindTabs(go);
   bindShortcuts();
   window.addEventListener('hashchange', render);
+  watchIdle(() => logout('오래 쓰지 않아서 로그아웃했어요. 다시 로그인해 주세요.'));
 
+  $('#app').hidden = false;
   await store.load(year);
   render();
+  $('#main').focus();
 }
 
-start().catch((err) => {
+function boot() {
+  applyTheme();
+  const session = getSession();
+  if (session) enterApp(session).catch(fail);
+  else showCover();
+}
+
+function fail(err) {
   console.error(err);
   toast('시작하지 못했어요: ' + err.message, 'error', 8000);
-});
+}
+
+try { boot(); } catch (err) { fail(err); }

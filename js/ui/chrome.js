@@ -34,7 +34,7 @@ export function bindSaveStatus(store) {
 }
 
 /* ---------- 테마 ---------- */
-const THEME_KEY = 'hanttam:theme';
+const THEME_KEY = 'ajunice:theme';
 const media = matchMedia('(prefers-color-scheme: dark)');
 
 export function getThemePref() { return localStorage.getItem(THEME_KEY) || 'system'; }

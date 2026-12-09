@@ -18,7 +18,7 @@ export function renderSetuk(ctx) {
     h('div.page-head', {},
       h('div', {},
         h('h2.page-title', {}, '과목 세특'),
-        h('p.page-sub', {}, `${ctx.store.year}학년도 · 문장 은행에서 고른 문장을 학생마다 한 땀씩 이어 붙여요.`)),
+        h('p.page-sub', {}, `${ctx.store.year}학년도 · 문장 은행의 문장을 골라 학생별 세특을 만들어요.`)),
       h('nav.subnav', { 'aria-label': '세특 하위 메뉴' },
         SUBS.map((s) => h('a', { href: `#/setuk/${s.id}`, 'aria-current': s === sub ? 'page' : null }, s.label)))),
     sub.render(ctx));

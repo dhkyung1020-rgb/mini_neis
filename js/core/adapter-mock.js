@@ -8,21 +8,20 @@
 
 import { GLOBAL_TABLES, TABLES, SCHEMA_VERSION } from './schema.js';
 
-const PREFIX = 'hanttam:mock:';
-const key = (t) => PREFIX + t;
-
-function read(table) {
-  try { return JSON.parse(localStorage.getItem(key(table)) || '[]'); }
-  catch { return []; }
-}
-function write(table, rows) {
-  localStorage.setItem(key(table), JSON.stringify(rows));
-}
 
 // 실제 네트워크처럼 아주 짧게 기다리게 해서 저장 상태 표시를 확인할 수 있게 함
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createMockAdapter() {
+// 사용자마다 따로 보관 (같은 컴퓨터에서 여러 선생님이 체험해도 섞이지 않게)
+export function createMockAdapter(userId = 'guest') {
+  const PREFIX = `ajunice:mock:${userId}:`;
+  const key = (t) => PREFIX + t;
+  const read = (table) => {
+    try { return JSON.parse(localStorage.getItem(key(table)) || '[]'); }
+    catch { return []; }
+  };
+  const write = (table, rows) => localStorage.setItem(key(table), JSON.stringify(rows));
+
   if (!localStorage.getItem(PREFIX + '_meta')) {
     localStorage.setItem(PREFIX + '_meta', JSON.stringify({ schemaVersion: SCHEMA_VERSION }));
   }
@@ -62,7 +61,7 @@ export function createMockAdapter() {
     async exportAll() {
       const data = {};
       for (const t of TABLES) data[t] = read(t);
-      return { app: 'hanttam', schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data };
+      return { app: 'ajunice', schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data };
     },
 
     async importAll(backup) {
