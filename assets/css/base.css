@@ -1,0 +1,75 @@
+/* ==========================================================
+   기본 요소 + 리넨 질감 (이미지 없이 CSS 그라데이션만 사용)
+   ========================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* 리넨: 가로·세로 올이 교차하는 결 + 미세한 얼룩 */
+  background-image:
+    repeating-linear-gradient(0deg,  var(--paper-weave) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, var(--paper-weave) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 20% 30%, var(--paper-fleck), transparent 40%),
+    radial-gradient(circle at 80% 70%, var(--paper-fleck), transparent 45%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 { margin: 0; line-height: 1.3; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 var(--space-2); }
+
+.hand { font-family: var(--font-hand); font-weight: 700; letter-spacing: .01em; }
+
+a { color: var(--thread-setuk); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute; left: var(--space-3); top: -48px;
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  background: var(--card); color: var(--ink);
+  border: 2px solid var(--focus); border-radius: var(--radius-s);
+}
+.skip-link:focus { top: var(--space-2); }
+
+.num { font-variant-numeric: tabular-nums; }
+
+::selection { background: color-mix(in srgb, var(--thread-setuk) 25%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* hidden 속성은 다른 display 규칙보다 항상 우선 */
+[hidden] { display: none !important; }

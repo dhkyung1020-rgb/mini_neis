@@ -1,0 +1,103 @@
+/* ==========================================================
+   화면 골격: 상단바 · 탭 · 본문 (1366×768 기준)
+   ========================================================== */
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  height: var(--topbar-h);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(6px);
+  border-bottom: 1.5px dashed var(--stitch);
+}
+
+.brand { display: flex; align-items: baseline; gap: var(--space-2); color: var(--ink); }
+.brand-needle { width: 26px; height: 26px; align-self: center; color: var(--ink-soft); --thread: var(--thread-homeroom); }
+.brand-name {
+  font-family: var(--font-hand);
+  font-size: 1.9rem; font-weight: 700;
+  letter-spacing: .02em;
+}
+.brand-sub { font-family: var(--font-hand); font-size: 1.05rem; color: var(--ink-soft); }
+
+.topbar-tools { display: flex; align-items: center; gap: var(--space-3); }
+
+.year-picker select {
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border-radius: var(--radius-m);
+  border: 1.5px dashed var(--stitch);
+  background: var(--card);
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 15px, calc(100% - 11px) 15px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* ---------- 탭 ---------- */
+.tabs {
+  position: sticky; top: var(--topbar-h); z-index: 20;
+  height: var(--tabs-h);
+  padding: 0 var(--space-5);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+.tabs [role="tablist"] { display: flex; gap: var(--space-1); height: 100%; align-items: flex-end; }
+
+.tabs [role="tab"] {
+  position: relative;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  transition: color .15s, background-color .15s;
+}
+.tabs [role="tab"]:hover { color: var(--ink); background: color-mix(in srgb, var(--card) 60%, transparent); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); background: var(--card); }
+/* 선택된 탭 아래에 그 탭의 실 색으로 바느질선 */
+.tabs [role="tab"]::after {
+  content: "";
+  position: absolute; left: 12px; right: 12px; bottom: 4px;
+  height: 0;
+  border-bottom: 3px dashed var(--thread);
+  opacity: 0;
+  transform: scaleX(.3);
+  transition: opacity .2s, transform .25s var(--ease-out);
+}
+.tabs [role="tab"][aria-selected="true"]::after { opacity: 1; transform: scaleX(1); }
+
+/* ---------- 본문 ---------- */
+main {
+  --thread: var(--thread-setuk);
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+main:focus { outline: none; }
+
+.page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.page-title { font-family: var(--font-hand); font-size: 1.9rem; font-weight: 700; color: var(--thread); }
+.page-sub { color: var(--ink-soft); margin: 0; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); }
+.stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.spacer { flex: 1; }
+
+@media (max-width: 1100px) {
+  .brand-sub { display: none; }
+  .topbar, .tabs, main { padding-left: var(--space-3); padding-right: var(--space-3); }
+  .tabs [role="tab"] { padding: 0 var(--space-3); }
+}

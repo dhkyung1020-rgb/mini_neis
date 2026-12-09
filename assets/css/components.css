@@ -1,0 +1,310 @@
+/* ==========================================================
+   부품: 바느질 카드, 버튼, 입력창, 단추 배지, 실타래 게이지,
+         저장 바늘, 메뉴, 알림, 칩, 대화상자
+   ========================================================== */
+
+/* ---------- 바느질 카드 ---------- */
+.card {
+  position: relative;
+  background: var(--card);
+  border-radius: var(--radius-l);
+  padding: var(--space-5);
+  box-shadow: var(--shadow);
+}
+/* 가장자리 안쪽 6px에 점선 바느질선 */
+.card::before {
+  content: "";
+  position: absolute; inset: 6px;
+  border: 1.5px dashed var(--stitch);
+  border-radius: calc(var(--radius-l) - 5px);
+  pointer-events: none;
+}
+.card > * { position: relative; }
+.card-title {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: 1.05rem; font-weight: 700;
+}
+.card-title .hand { font-size: 1.35rem; color: var(--thread); }
+.card-thread { border-top: 4px solid var(--thread); }
+
+/* ---------- 버튼 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--stitch-strong);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s, border-color .15s, transform .08s;
+}
+.btn:hover { background: var(--card-2); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn-primary {
+  background: var(--thread);
+  border-color: var(--thread);
+  color: var(--card);
+}
+.btn-primary:hover { background: color-mix(in srgb, var(--thread) 88%, black); }
+:root[data-theme="dark"] .btn-primary { color: #141b2e; }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.btn-xs { min-height: 26px; padding: 0 8px; font-size: .85rem; border-radius: var(--radius-s); }
+.btn-sm { min-height: 30px; padding: 0 10px; font-size: .9rem; }
+
+/* ---------- 입력창 ---------- */
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: .9rem; font-weight: 600; color: var(--ink-soft); }
+.input, .textarea, .select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--stitch);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--card) 70%, var(--paper));
+  transition: border-color .15s, background-color .15s;
+}
+.input:focus-visible, .textarea:focus-visible, .select:focus-visible {
+  outline: none;
+  border-style: solid;
+  border-color: var(--focus);
+  background: var(--card);
+}
+.textarea { min-height: 96px; resize: vertical; line-height: 1.7; }
+
+/* ---------- 성취수준 단추 배지 (A/B/C) ---------- */
+.lv {
+  --c: var(--ink-faint);
+  position: relative;
+  display: inline-grid; place-items: center;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background:
+    radial-gradient(circle, transparent 9px, color-mix(in srgb, var(--c) 12%, transparent) 9.5px),
+    var(--card);
+  color: var(--c);
+  font-weight: 800; font-size: .85rem;
+  cursor: pointer;
+  transition: transform .12s var(--ease-out), background-color .15s;
+}
+/* 단추 구멍 두 개 */
+.lv::before, .lv::after {
+  content: "";
+  position: absolute; left: 50%;
+  width: 3px; height: 3px; border-radius: 50%;
+  background: currentColor; opacity: .45;
+  transform: translateX(-50%);
+}
+.lv::before { top: 3px; }
+.lv::after  { bottom: 3px; }
+.lv[data-lv="A"] { --c: var(--lv-a); }
+.lv[data-lv="B"] { --c: var(--lv-b); }
+.lv[data-lv="C"] { --c: var(--lv-c); }
+.lv[aria-pressed="true"] {
+  background: var(--c);
+  color: var(--card);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 60%, black);
+}
+:root[data-theme="dark"] .lv[aria-pressed="true"] { color: #141b2e; }
+.lv[aria-pressed="true"]::before, .lv[aria-pressed="true"]::after { opacity: .7; }
+.lv:hover { transform: scale(1.08); }
+.lv-group { display: inline-flex; gap: 4px; }
+
+/* ---------- 과목 실 라벨 ---------- */
+.subject {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--sc);
+  color: var(--sc);
+  font-weight: 700; font-size: .85rem;
+}
+.subject::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+.subject[data-subject="기술1"] { --sc: var(--tech-1); }
+.subject[data-subject="기술2"] { --sc: var(--tech-2); }
+.subject[data-subject="가정1"] { --sc: var(--home-1); }
+.subject[data-subject="가정2"] { --sc: var(--home-2); }
+
+/* ---------- 실타래 바이트 게이지 ---------- */
+.spool {
+  --fill: 0%;
+  --tc: var(--thread);
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-size: .85rem;
+}
+.spool-body {
+  position: relative;
+  width: 132px; height: 18px;
+  display: flex; align-items: center;
+}
+/* 실패 양쪽 나무 마개 */
+.spool-body::before, .spool-body::after {
+  content: "";
+  width: 7px; height: 18px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #b08a5a, #8a6a40);
+  flex: none;
+  z-index: 1;
+}
+.spool-core {
+  position: relative; flex: 1; height: 10px;
+  background: color-mix(in srgb, var(--stitch) 35%, var(--card));
+  overflow: hidden;
+}
+/* 감긴 실: 사선 줄무늬 */
+.spool-thread {
+  position: absolute; inset: 0 auto 0 0;
+  width: var(--fill);
+  background:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.28) 0 1.5px, transparent 1.5px 4px),
+    var(--tc);
+  border-radius: 0 3px 3px 0;
+  transition: width .25s var(--ease-out), background-color .2s;
+}
+.spool[data-level="warn"] { --tc: var(--warn); }
+.spool[data-level="over"] { --tc: var(--danger); }
+.spool-text { color: var(--ink-soft); font-variant-numeric: tabular-nums; min-width: 8.5em; }
+.spool[data-level="warn"] .spool-text { color: var(--warn); font-weight: 700; }
+.spool[data-level="over"] .spool-text { color: var(--danger); font-weight: 700; }
+
+/* ---------- 저장 상태 + 바늘 한 땀 ---------- */
+.save-status {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-width: 128px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: .88rem; font-weight: 600;
+  color: var(--ink-soft);
+}
+.save-track { position: relative; width: 30px; height: 10px; overflow: hidden; }
+.save-stitch {
+  position: absolute; left: 0; top: 4px; height: 0; width: 100%;
+  border-top: 2px dashed var(--ok);
+  transform-origin: left;
+}
+.save-needle { position: absolute; top: 1px; left: -24px; width: 24px; height: 8px; color: var(--ink-soft); opacity: 0; }
+
+.save-status[data-state="saved"] { color: var(--ok); }
+.save-status[data-state="pending"] .save-stitch { border-color: var(--stitch); }
+.save-status[data-state="saving"] { color: var(--ink-soft); }
+.save-status[data-state="saving"] .save-stitch { animation: stitch-draw .9s var(--ease-out) infinite; border-color: var(--thread-setuk); }
+.save-status[data-state="saving"] .save-needle { animation: needle-pass .9s var(--ease-out) infinite; opacity: 1; }
+.save-status[data-state="error"] { color: var(--danger); background: var(--danger-bg); }
+.save-status[data-state="error"] .save-stitch { border-color: var(--danger); }
+.save-status.just-saved .save-stitch { animation: stitch-draw .5s var(--ease-out) 1; }
+.save-status.just-saved .save-needle { animation: needle-pass .5s var(--ease-out) 1; }
+
+@keyframes needle-pass {
+  0%   { left: -24px; opacity: 1; }
+  80%  { opacity: 1; }
+  100% { left: 34px; opacity: 0; }
+}
+@keyframes stitch-draw {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-status .save-needle { display: none; }
+  .save-status .save-stitch { animation: none !important; }
+}
+
+/* ---------- 사용자 메뉴 ---------- */
+.user-menu { position: relative; }
+.avatar { font-size: 1.1rem; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px);
+  min-width: 220px;
+  margin: 0; padding: 6px;
+  list-style: none;
+  background: var(--card);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  outline: 1.5px dashed var(--stitch); outline-offset: -5px;
+  z-index: 50;
+}
+.menu button {
+  width: 100%; text-align: left;
+  padding: 8px 12px;
+  border: 0; border-radius: var(--radius-s);
+  background: transparent; cursor: pointer;
+}
+.menu button:hover, .menu button:focus-visible { background: var(--card-2); outline-offset: -2px; }
+.menu button[aria-checked="true"] { font-weight: 700; }
+.menu button[aria-checked="true"]::after { content: " ✓"; color: var(--ok); }
+.menu-sep { height: 0; margin: 6px 4px; border-top: 1.5px dashed var(--line); }
+
+/* ---------- 알림(토스트) ---------- */
+.toasts {
+  position: fixed; right: var(--space-5); bottom: var(--space-5);
+  display: flex; flex-direction: column; gap: var(--space-2);
+  z-index: 80;
+}
+.toast {
+  max-width: 380px;
+  padding: 10px 16px;
+  background: var(--card);
+  border-left: 4px solid var(--tc, var(--thread-setuk));
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  animation: toast-in .2s var(--ease-out);
+}
+.toast[data-kind="warn"]  { --tc: var(--warn); }
+.toast[data-kind="error"] { --tc: var(--danger); }
+.toast[data-kind="ok"]    { --tc: var(--ok); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- 칩 ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--stitch);
+  background: var(--card);
+  font-size: .9rem;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--thread);
+  background: color-mix(in srgb, var(--thread) 14%, var(--card));
+  font-weight: 700;
+}
+
+/* ---------- 안내 상자 ---------- */
+.note {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--info-bg);
+  border: 1.5px dashed color-mix(in srgb, var(--thread-setuk) 50%, transparent);
+}
+.note[data-kind="warn"] { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.muted { color: var(--ink-soft); }
+.small { font-size: .88rem; }
+
+/* ---------- 대화상자 ---------- */
+dialog.modal {
+  width: min(560px, calc(100vw - 32px));
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  outline: 1.5px dashed var(--stitch); outline-offset: -7px;
+}
+dialog.modal::backdrop { background: rgba(30, 22, 12, .4); }
+.modal-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+
+/* ---------- 빈 화면 ---------- */
+.empty {
+  display: grid; place-items: center; gap: var(--space-2);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--ink-soft);
+}
+.empty .hand { font-size: 1.4rem; color: var(--ink); }

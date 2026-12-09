@@ -1,0 +1,105 @@
+/* ==========================================================
+   한땀 공방 테마 — 디자인 토큰
+   라이트: 리넨·아이보리 종이 / 다크: 남색 데님
+   글자 대비는 WCAG AA(4.5:1) 이상이 되도록 골랐습니다.
+   ========================================================== */
+:root {
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", "맑은 고딕", sans-serif;
+  --font-hand: "Gaegu", "Pretendard Variable", cursive;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --ease-out: cubic-bezier(.22, .8, .32, 1);
+  --topbar-h: 56px;
+  --tabs-h: 46px;
+}
+
+/* ---------- 리넨 (밝게) ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper:        #f4ede0;   /* 리넨 바탕 */
+  --paper-weave:  rgba(120, 96, 64, .045);
+  --paper-fleck:  rgba(120, 96, 64, .06);
+  --card:         #fbf7ef;   /* 아이보리 종이 */
+  --card-2:       #f3ebdc;
+  --ink:          #33291f;   /* 본문 글자 */
+  --ink-soft:     #625444;   /* 보조 글자 (card 위 6.4:1) */
+  --ink-faint:    #7a6a58;   /* 흐린 글자 (card 위 4.6:1) */
+  --stitch:       #a8957a;   /* 바느질 점선 */
+  --stitch-strong:#806c52;
+  --line:         #e2d6c1;
+  --focus:        #2f5aa8;
+  --shadow:       0 1px 0 rgba(255,255,255,.7) inset, 0 2px 6px rgba(70, 50, 25, .08), 0 8px 24px rgba(70, 50, 25, .06);
+
+  /* 탭 실 색깔 */
+  --thread-setuk:    #2c4f8a;  /* 쪽빛 */
+  --thread-club:     #8a6410;  /* 머스터드 (글자용으로 진하게) */
+  --thread-club-fill:#d9a62e;
+  --thread-homeroom: #a8482a;  /* 테라코타 */
+  --thread-library:  #5f4a8b;
+  --thread-settings: #5b5348;
+
+  /* 과목 실 색깔: 1은 연하게, 2는 진하게 */
+  --tech-1: #6f7f2e;  --tech-2: #4b5a17;   /* 올리브 */
+  --home-1: #c0574a;  --home-2: #973327;   /* 코랄 */
+
+  /* 상태 */
+  --ok:     #3c7a3a;
+  --warn:   #a76200;
+  --warn-bg:#fbe9c6;
+  --danger: #b3261e;
+  --danger-bg:#f9dcd8;
+  --info-bg:#e3eaf6;
+
+  /* 성취수준 단추 */
+  --lv-a: #2c4f8a;
+  --lv-b: #6f7f2e;
+  --lv-c: #a8482a;
+}
+
+/* ---------- 데님 (어둡게) ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper:        #18213a;
+  --paper-weave:  rgba(170, 190, 230, .05);
+  --paper-fleck:  rgba(255, 255, 255, .035);
+  --card:         #212c48;
+  --card-2:       #283554;
+  --ink:          #ece6da;
+  --ink-soft:     #c3bcae;
+  --ink-faint:    #a39d92;
+  --stitch:       #c9a86a;   /* 청바지 주황 스티치 느낌 */
+  --stitch-strong:#e0bf7f;
+  --line:         #34426a;
+  --focus:        #9cc0ff;
+  --shadow:       0 2px 8px rgba(0,0,0,.25), 0 10px 28px rgba(0,0,0,.2);
+
+  --thread-setuk:    #8fb2f0;
+  --thread-club:     #e8bf55;
+  --thread-club-fill:#e8bf55;
+  --thread-homeroom: #ef9a78;
+  --thread-library:  #b9a4ea;
+  --thread-settings: #c3bcae;
+
+  --tech-1: #b6c46a;  --tech-2: #d3e08a;
+  --home-1: #f0968a;  --home-2: #ffb8ad;
+
+  --ok:     #8fd18a;
+  --warn:   #f2b552;
+  --warn-bg:#4a3a1c;
+  --danger: #ff8f86;
+  --danger-bg:#4d2327;
+  --info-bg:#2a3a60;
+
+  --lv-a: #8fb2f0;
+  --lv-b: #b6c46a;
+  --lv-c: #ef9a78;
+}

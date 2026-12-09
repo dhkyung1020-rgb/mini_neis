@@ -1,0 +1,7 @@
+{
+  "name": "hanttam",
+  "private": true,
+  "type": "module",
+  "description": "빌드 도구 없음. 테스트 실행용 설정만 있습니다.",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}
