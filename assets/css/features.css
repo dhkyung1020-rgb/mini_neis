@@ -131,3 +131,4 @@
 .write-table.plain .col-num { left: 0; width: auto; min-width: 56px; white-space: nowrap; padding: 0 10px; }
 .mini-lv.wide { width: auto; padding: 0 6px; border-radius: 999px; }
 .modal { --thread: var(--thread-setuk); }
+.subject-edit { margin-top: 8px; } .subject-edit summary { cursor: pointer; color: var(--ink-soft); } .subject-edit[open] summary { margin-bottom: 8px; }

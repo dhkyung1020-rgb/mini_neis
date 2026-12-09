@@ -1,7 +1,7 @@
 // 담당 반 설정: 학년도·학기별로 「과목 → 학년 반」과 반별 번호 범위
 import { h } from '../../ui/dom.js';
 import { SEMESTERS } from '../../core/schema.js';
-import { getSubjects, subjectOrder } from '../../core/subjects.js';
+import { getSubjects, subjectOrder, addSubject } from '../../core/subjects.js';
 import { subjectBadge, subjectManager } from '../subjects.js';
 import { toast } from '../../ui/toast.js';
 import { confirmBox } from '../../ui/modal.js';
@@ -17,6 +17,8 @@ export function makeSortAssign(store) {
 export function renderAssign({ store }) {
   const root = h('div.assign');
   const rerender = () => root.replaceChildren(...build());
+  let lastSubject = null;
+  let editOpen = false;
 
   function build() {
     const subjects = getSubjects(store);
@@ -28,7 +30,16 @@ export function renderAssign({ store }) {
     const num = (attrs) => h('input.input.num', { type: 'number', ...attrs });
     const f = {
       semester: h('select.select', { 'aria-label': '학기' }, SEMESTERS.map((s) => h('option', { value: s }, `${s}학기`))),
-      subject: h('select.select', { 'aria-label': '과목' }, subjects.map((s) => h('option', { value: s.id }, s.name))),
+      subject: h('select.select', {
+        'aria-label': '과목',
+        onchange: (e) => {
+          if (e.target.value !== '__new') { lastSubject = e.target.value; return; }
+          const name = prompt('새 과목 이름 (예: 국어, 수학2, 기술·가정1)');
+          if (name?.trim()) { lastSubject = addSubject(store, name.trim()).id; rerender(); }
+          else e.target.value = lastSubject || subjects[0].id;
+        },
+      }, subjects.map((s) => h('option', { value: s.id, selected: s.id === lastSubject }, s.name)),
+      h('option', { value: '__new' }, '+ 새 과목 추가…')),
       grade: h('select.select', { 'aria-label': '학년' }, [1, 2, 3].map((g) => h('option', { value: g }, `${g}학년`))),
       from: num({ min: 1, max: 30, value: 1, 'aria-label': '시작 반' }),
       to: num({ min: 1, max: 30, value: 7, 'aria-label': '끝 반' }),
@@ -86,7 +97,10 @@ export function renderAssign({ store }) {
           h('div.field', {}, h('span.field-label', {}, '반'), h('div.row', {}, f.from, '~', f.to, '반')),
           h('label.field', {}, h('span.field-label', {}, '반마다 학생 수'), f.count),
           h('button.btn.btn-primary', { type: 'submit', 'aria-label': '담당 반 넣기' }, '+ 넣기')),
-        h('p.muted.small', {}, '예: 1학기 · 국어 · 1학년 · 1~7반 · 28명. 반마다 번호 범위는 아래에서 따로 고칠 수 있어요.')),
+        h('p.muted.small', {}, '예: 1학기 · 국어 · 1학년 · 1~7반 · 28명. 반마다 번호 범위는 아래에서 따로 고칠 수 있어요.'),
+        h('details.subject-edit', { open: editOpen, ontoggle: (e) => { editOpen = e.target.open; } },
+          h('summary.small', {}, '과목 이름 바꾸기·지우기·추가 (「예시 과목」 이름을 바꿔 써도 돼요)'),
+          subjectManager(store, { onChange: rerender }))),
       list.length
         ? h('div.grid-2', {}, [...groups].map(([k, rows]) => h('section.card', { 'aria-label': `${rows[0].semester}학기 담당 반` },
           h('h3.card-title', {}, subjectBadge(store, rows[0].subject), h('span', {}, `${rows[0].semester}학기`)),
