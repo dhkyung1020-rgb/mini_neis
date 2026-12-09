@@ -6,7 +6,7 @@
 // ※ 이 주소는 공개돼도 괜찮습니다. 공용 비밀번호(0707)는 여기가 아니라
 //   주소록 스크립트의 Script Properties 에만 저장돼요.
 // ─────────────────────────────────────────────────────────────
-export const ADDRESSBOOK_URL = '';
+export const ADDRESSBOOK_URL = 'https://script.google.com/macros/s/AKfycbxKcDabwFKZaJZSST-jaDJeJTg2JJlwTq2ddWWjUBS-i2N542OhHOWu57hktELzthTvSA/exec';
 
 /** 아무 입력이 없으면 자동 로그아웃 (분) */
 export const IDLE_LOGOUT_MINUTES = 30;
