@@ -77,7 +77,7 @@ function doPost(e) {
 
 var ACTIONS = {
   ping: function () {
-    return { app: 'ajunice-personal', schemaVersion: storedVersion_(), aiReady: !!PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') };
+    return { app: 'ajunice-personal', schemaVersion: storedVersion_(), aiReady: !!PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY'), features: ['custom'] };
   },
 
   loadYear: function (b) {
@@ -162,7 +162,9 @@ var ACTIONS = {
     var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
     if (!key) throw userError_('개인 스크립트에 Gemini API 키가 없어요. 스크립트 속성 GEMINI_API_KEY 에 키를 넣어 주세요.', 'NO_KEY');
     var model = String(b.model || PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || DEFAULT_MODEL).replace(/[^A-Za-z0-9._-]/g, '');
-    var prompt = buildPrompt_(b);
+    // custom: 지시문은 아주 나이스 사이트가 만든다 (사이트만 고치면 모두에게 바로 적용).
+    // 사이트가 보내는 것은 문장 내용과 활동 이름뿐, 학생 정보는 없다.
+    var prompt = b.task === 'custom' && b.prompt ? String(b.prompt).slice(0, 12000) : buildPrompt_(b);
     var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'post',
       contentType: 'application/json',
@@ -170,7 +172,9 @@ var ACTIONS = {
       muteHttpExceptions: true,
       payload: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: b.task === 'spell' ? 0 : 0.4 },
+        generationConfig: b.json
+          ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
+          : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) },
       }),
     });
     var code = res.getResponseCode();

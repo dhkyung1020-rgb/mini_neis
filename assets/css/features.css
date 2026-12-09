@@ -134,3 +134,8 @@
 .subject-edit { margin-top: 8px; } .subject-edit summary { cursor: pointer; color: var(--ink-soft); } .subject-edit[open] summary { margin-bottom: 8px; }
 .btn-ai { border-color: color-mix(in srgb, var(--thread) 45%, var(--stitch)); color: var(--thread); } .btn-ai:hover { background: color-mix(in srgb, var(--thread) 8%, var(--card)); }
 .lib-search { width: 240px; } .toolbar .select.small { width: auto; }
+.bankai-results { display: contents; }
+.bankai-item { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.bankai-item > input { margin-top: 10px; width: 16px; height: 16px; }
+.bankai-item .stack { flex: 1; gap: 2px; }
+.modal .row .input { flex: 1; min-width: 200px; }

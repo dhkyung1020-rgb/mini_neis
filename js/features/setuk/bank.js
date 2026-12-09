@@ -9,6 +9,7 @@ import { getSetting } from '../../core/settings.js';
 import { confirmBox } from '../../ui/modal.js';
 import { byOrder, segmented, viewState, saveViewState } from './common.js';
 import { openImportLastYear } from './import.js';
+import { openBankAi } from './bank-ai.js';
 
 const expanded = new Set(); // 문장 칸을 펼친 활동 id
 
@@ -124,6 +125,14 @@ export function renderBank(ctx) {
         }, open ? '▾' : '▸'),
         nameInput, sem,
         h('span.small.muted.num.act-counts', {}, counts),
+        h('button.btn.btn-sm.btn-ai', {
+          type: 'button', title: '활동 내용을 보고 A·B·C 수준별 변형 문장을 AI가 만들어요',
+          onclick: () => {
+            const unit = store.get('bank_units', act.unitId);
+            openBankAi({ store, act: store.get('bank_activities', act.id), unitName: unit?.name || '', subjectName: findSubject(store, subject)?.name || '',
+              onDone: () => { expanded.add(act.id); rerender(); } });
+          },
+        }, '✨ AI 문장'),
         h('button.btn.btn-ghost.btn-xs', { type: 'button', 'aria-label': `${act.name} 위로`, onclick: () => move('bank_activities', acts, act, -1) }, '↑'),
         h('button.btn.btn-ghost.btn-xs', { type: 'button', 'aria-label': `${act.name} 아래로`, onclick: () => move('bank_activities', acts, act, 1) }, '↓'),
         h('button.btn.btn-ghost.btn-xs', { type: 'button', 'aria-label': `${act.name} 삭제`, onclick: () => deleteActivity(act) }, '🗑')),

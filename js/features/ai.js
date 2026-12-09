@@ -5,6 +5,10 @@ import { openDialog } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { diffWords, applyChoices } from '../core/diff.js';
+import { buildPrompt } from '../core/prompts.js';
+
+const LEGACY_TASKS = ['polish', 'spell', 'draft', 'variant'];
+const support = new WeakMap(); // 저장소 → 개인 스크립트가 사이트 지시문(custom)을 받는지
 
 /** 처음 한 번 개인정보 안내 */
 export async function ensureAiNotice(store) {
@@ -29,7 +33,20 @@ export async function callAi(store, task, payload) {
   if (!await ensureAiNotice(store)) return null;
   const model = (getSetting(store, 'aiModel') || '').trim();
   try {
-    const r = await store.adapter.ai(task, { ...payload, model: model || undefined });
+    const adapter = store.adapter;
+    if (adapter.ping && !support.has(adapter)) {
+      try { support.set(adapter, ((await adapter.ping()).features || []).includes('custom')); }
+      catch { support.set(adapter, false); }
+    }
+    let r;
+    if (support.get(adapter)) {
+      r = await adapter.ai('custom', { prompt: buildPrompt(task, payload), json: !!payload.json, model: model || undefined });
+    } else if (LEGACY_TASKS.includes(task) || !adapter.ping) {
+      r = await adapter.ai(task, { ...payload, model: model || undefined });
+    } else {
+      toast('이 기능은 개인 스크립트를 새 코드로 바꿔야 쓸 수 있어요. (사용 안내 3·5단계: 코드 붙여넣기 → 배포 관리 → 새 버전)', 'warn', 9000);
+      return null;
+    }
     return r.text;
   } catch (e) {
     toast(e.message || 'AI를 부르지 못했어요.', e.code === 'QUOTA' ? 'warn' : 'error', 7000);
