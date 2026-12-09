@@ -11,7 +11,7 @@ function pageHead(title, sub) {
 function comingSoon(step, what) {
   return h('div.card', {},
     h('div.empty', {},
-      h('p.hand', {}, '아직 바느질 중이에요'),
+      h('p.hand', {}, '준비 중이에요'),
       h('p', {}, `${step}단계에서 ${what}을(를) 만들어요.`)));
 }
 
@@ -22,7 +22,7 @@ export const renderLibrary = () => h('div', {}, pageHead('문장 보관함', '�
 /* ---------- ⚙️ 설정 (테마 + 백업) ---------- */
 export function renderSettings({ store }) {
   const pref = getThemePref();
-  const themeRadios = [['system', '시스템 설정 따르기'], ['light', '리넨 (밝게)'], ['dark', '데님 (어둡게)']].map(([v, label]) =>
+  const themeRadios = [['system', '시스템 설정 따르기'], ['light', '밝게'], ['dark', '어둡게']].map(([v, label]) =>
     h('label.chip', {},
       h('input', { type: 'radio', name: 'theme', value: v, checked: pref === v, onchange: () => applyTheme(v) }),
       label));
@@ -80,7 +80,7 @@ export function renderSettings({ store }) {
         h('h3.card-title', { id: 'st-backup' }, h('span.hand', {}, '백업')),
         h('p.muted.small', {}, '모든 학년도의 데이터를 JSON 파일 하나로 내보내고 다시 가져와요.'),
         h('div.row', {},
-          h('button.btn', { type: 'button', onclick: exportBackup, 'aria-label': '전체 데이터를 JSON 파일로 내보내기' }, '⬇️ 내보내기'),
-          h('button.btn', { type: 'button', onclick: () => fileInput.click(), 'aria-label': 'JSON 백업 파일 가져오기' }, '⬆️ 가져오기'),
+          h('button.btn', { type: 'button', onclick: exportBackup, 'aria-label': '전체 데이터를 JSON 파일로 내보내기' }, '내보내기'),
+          h('button.btn', { type: 'button', onclick: () => fileInput.click(), 'aria-label': 'JSON 백업 파일 가져오기' }, '가져오기'),
           fileInput))));
 }

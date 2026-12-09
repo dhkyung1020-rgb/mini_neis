@@ -166,7 +166,7 @@ export function renderBank(ctx) {
         h('button.btn', {
           type: 'button', 'aria-label': '이전 학년도 문장 가져오기',
           onclick: async () => { if (await openImportLastYear(ctx)) rerender(); },
-        }, '📦 작년 문장 가져오기'),
+        }, '작년 문장 가져오기'),
         h('button.btn.btn-primary', { type: 'button', 'aria-label': `${subject}에 단원 추가`, onclick: addUnit }, '+ 단원 추가')),
       h('p.muted.small', {}, `${store.year}학년도 ${subject} 문장 은행이에요. 단원과 수업활동은 ↑↓로 순서를 바꾸고, 조합할 때도 이 순서대로 문장이 이어져요.`),
       units.length

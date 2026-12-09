@@ -116,17 +116,22 @@ export function renderWrite(ctx) {
         h('div.progress', { role: 'progressbar', 'aria-label': '작성 진행률', 'aria-valuemin': 0, 'aria-valuemax': target.length, 'aria-valuenow': done },
           h('span.progress-bar', { style: { '--p': pct + '%' }, 'aria-hidden': 'true' }),
           h('span.small.num', {}, `작성 ${done}/${target.length}명${unwritten ? ` · 미작성 ${unwritten}명 제외` : ''}`)),
-        h('button.btn.btn-primary', { type: 'button', onclick: composeClass, 'aria-label': '이 반 조합하기 (Ctrl+Enter)', title: 'Ctrl+Enter' }, '🧵 조합하기'),
-        h('button.btn', { type: 'button', onclick: copyClass, 'aria-label': '반 전체 복사' }, '📋 반 전체 복사'));
+        h('button.btn.btn-primary', { type: 'button', onclick: composeClass, 'aria-label': '이 반 조합하기 (Ctrl+Enter)', title: 'Ctrl+Enter' }, '조합하기'),
+        h('button.btn', { type: 'button', onclick: copyClass, 'aria-label': '반 전체 복사' }, '반 전체 복사'));
     }
     toolbarBox.replaceChildren(...items);
   }
 
+  let bannerOpen = false;
   function renderBanner() {
     if (!C.groups.length) { bannerBox.replaceChildren(); return; }
-    bannerBox.replaceChildren(h('div.note.dup-banner', { dataset: { kind: 'warn' }, role: 'alert' },
-      h('strong', {}, `⚠️ 내용이 완전히 같은 학생이 있어요 (${store.year}학년도 ${subject})`),
-      h('ul', {}, C.groups.map((g) => h('li', {}, `${describeGroup(g)} 내용이 완전히 같습니다`)))));
+    const people = C.groups.reduce((n, g) => n + g.length, 0);
+    const details = h('details.note.dup-banner', { dataset: { kind: 'warn' }, open: bannerOpen,
+      ontoggle: (e) => { bannerOpen = e.currentTarget.open; } },
+      h('summary', {}, h('strong', {}, `⚠️ 내용이 완전히 같은 학생 ${people}명 (${C.groups.length}묶음)`),
+        h('span.muted.small', {}, ` · ${store.year}학년도 ${subject} 전체 기준 · 눌러서 보기`)),
+      h('ul', {}, C.groups.map((g) => h('li', {}, `${describeGroup(g)} 내용이 완전히 같습니다`))));
+    bannerBox.replaceChildren(details);
   }
 
   function renderBulk() {
@@ -228,7 +233,7 @@ export function renderWrite(ctx) {
               r.stale && h('span.flag', { title: '수준을 바꿨어요. 조합하기를 누르면 반영돼요.' }, '↻'),
               r.edited && h('span.flag', { title: '직접 고친 내용' }, '✎'),
               r.copied && h('span.flag.flag-ok', { title: '복사함' }, '✔'),
-              dup && h('button.btn.btn-xs.flag-dup', { type: 'button', 'aria-label': `${n}번 변형 문장으로 바꾸기`, onclick: () => swapFor(r) }, '⚠ 바꾸기'),
+              dup && h('button.btn.btn-xs.flag-dup', { type: 'button', 'aria-label': `${n}번 변형 문장으로 바꾸기`, onclick: () => swapFor(r) }, '중복 · 바꾸기'),
             ])));
       return tr;
     });
@@ -331,17 +336,17 @@ export function renderWrite(ctx) {
           ' 미작성')),
       group && h('div.note.small', { dataset: { kind: 'warn' } },
         h('p', {}, `⚠️ ${describeGroup(group)} 내용이 완전히 같습니다`),
-        h('button.btn.btn-sm', { type: 'button', onclick: () => swapFor(r), 'aria-label': `${selected}번 문장 하나를 다른 변형으로 바꾸기` }, '🔀 변형 문장으로 바꾸기')),
+        h('button.btn.btn-sm', { type: 'button', onclick: () => swapFor(r), 'aria-label': `${selected}번 문장 하나를 다른 변형으로 바꾸기` }, '변형 문장으로 바꾸기')),
       r.stale && !r.unwritten && h('p.note.small', {}, '↻ 수준을 바꿨어요. 「조합하기」를 누르면 내용에 반영돼요.'),
       pickRows.length ? h('div.pick-list', {}, pickRows) : h('p.muted.small', {}, '표에서 활동별 수준(A/B/C)을 골라 주세요.'),
       ta,
       h('div.row', {}, spool.el, C.share > 0 && h('span.small.muted', {}, '「내 몫」 한도')),
       h('div.row', {},
-        h('button.btn.btn-sm', { type: 'button', disabled: r.unwritten, onclick: () => composeStudent(selected), 'aria-label': `${selected}번만 다시 조합` }, '🧵 이 학생만 조합'),
+        h('button.btn.btn-sm', { type: 'button', disabled: r.unwritten, onclick: () => composeStudent(selected), 'aria-label': `${selected}번만 다시 조합` }, '이 학생만 조합'),
         h('span.spacer'),
         r.copied && h('span.copied-mark', {}, '✔ 복사함',
           h('button.btn.btn-ghost.btn-xs', { type: 'button', 'aria-label': '복사함 표시 지우기', onclick: () => { save({ ...recOf(selected), copied: false }); renderTable(); renderPanel(); } }, '지우기')),
-        h('button.btn.btn-sm.btn-primary', { type: 'button', disabled: r.unwritten, onclick: () => copyStudent(selected), 'aria-label': `${selected}번 내용 복사` }, '📋 복사')),
+        h('button.btn.btn-sm.btn-primary', { type: 'button', disabled: r.unwritten, onclick: () => copyStudent(selected), 'aria-label': `${selected}번 내용 복사` }, '복사')),
     ].filter((x) => x != null && x !== false));
   }
 
@@ -462,7 +467,7 @@ export function renderWrite(ctx) {
       actions: [
         { label: '취소', value: null },
         {
-          label: '📋 복사', primary: true,
+          label: '복사', primary: true,
           value: async () => {
             if (!preview.value.trim()) { toast('복사할 내용이 없어요.', 'warn'); return false; }
             if (!await writeClipboard(preview.value)) { toast('복사하지 못했어요.', 'error'); return false; }

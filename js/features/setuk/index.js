@@ -6,9 +6,9 @@ import { renderBank } from './bank.js';
 import { renderAssign } from './assign.js';
 
 const SUBS = [
-  { id: 'write', label: '✍️ 작성하기', render: renderWrite },
-  { id: 'bank', label: '🧺 문장 은행', render: renderBank },
-  { id: 'assign', label: '🏫 담당 반', render: renderAssign },
+  { id: 'write', label: '작성하기', render: renderWrite },
+  { id: 'bank', label: '문장 은행', render: renderBank },
+  { id: 'assign', label: '담당 반', render: renderAssign },
 ];
 
 export function renderSetuk(ctx) {

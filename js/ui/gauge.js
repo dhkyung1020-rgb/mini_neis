@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { countBytes, byteLevel } from '../core/bytes.js';
 
-/** 실타래 모양 바이트 게이지. update(text) 로 갱신 */
+/** 막대 모양 바이트 게이지. update(text) 로 갱신 */
 export function createSpool({ limit, rule, label = '바이트' } = {}) {
   const thread = h('span.spool-thread');
   const text = h('span.spool-text.num');

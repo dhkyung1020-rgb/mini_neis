@@ -25,7 +25,7 @@ npm test
 ## 폴더
 
 - `index.html`: 앱 화면
-- `assets/css`: 「한땀 공방」 테마
+- `assets/css`: 화면 디자인 (밝게·어둡게)
 - `js/core`: 저장, 바이트 계산 같은 화면과 무관한 로직
 - `js/ui`: 공통 화면 부품
 - `js/features`: 탭별 화면

@@ -7,72 +7,70 @@
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--space-4);
   padding: 0 var(--space-5);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: blur(6px);
-  border-bottom: 1.5px dashed var(--stitch);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
 }
 
-.brand { display: flex; align-items: baseline; gap: var(--space-2); color: var(--ink); }
-.brand-needle { width: 26px; height: 26px; align-self: center; color: var(--ink-soft); --thread: var(--thread-homeroom); }
-.brand-name {
-  font-family: var(--font-hand);
-  font-size: 1.9rem; font-weight: 700;
-  letter-spacing: .02em;
+.brand { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); }
+.brand-needle { width: 22px; height: 22px; color: var(--ink); --thread: var(--thread-setuk); }
+.brand-name { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+.brand-sub {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+  font-size: .85rem; color: var(--ink-soft);
 }
-.brand-sub { font-family: var(--font-hand); font-size: 1.05rem; color: var(--ink-soft); }
 
-.topbar-tools { display: flex; align-items: center; gap: var(--space-3); }
+.topbar-tools { display: flex; align-items: center; gap: var(--space-2); }
 
 .year-picker select {
-  height: 36px;
-  padding: 0 32px 0 12px;
+  height: 32px;
+  padding: 0 30px 0 10px;
   border-radius: var(--radius-m);
-  border: 1.5px dashed var(--stitch);
+  border: 1px solid var(--stitch);
   background: var(--card);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
-  background-position: calc(100% - 16px) 15px, calc(100% - 11px) 15px;
+  background-position: calc(100% - 15px) 13px, calc(100% - 10px) 13px;
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
+.year-picker select:hover { border-color: var(--stitch-strong); }
 
 /* ---------- 탭 ---------- */
 .tabs {
   position: sticky; top: var(--topbar-h); z-index: 20;
   height: var(--tabs-h);
   padding: 0 var(--space-5);
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
 }
-.tabs [role="tablist"] { display: flex; gap: var(--space-1); height: 100%; align-items: flex-end; }
+.tabs [role="tablist"] { display: flex; gap: var(--space-1); height: 100%; }
 
 .tabs [role="tab"] {
   position: relative;
-  height: 40px;
+  height: 100%;
   padding: 0 var(--space-4);
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  border-radius: var(--radius-m) var(--radius-m) 0 0;
-  transition: color .15s, background-color .15s;
+  transition: color .15s;
 }
-.tabs [role="tab"]:hover { color: var(--ink); background: color-mix(in srgb, var(--card) 60%, transparent); }
-.tabs [role="tab"][aria-selected="true"] { color: var(--ink); background: var(--card); }
-/* 선택된 탭 아래에 그 탭의 실 색으로 바느질선 */
+.tabs [role="tab"]:hover { color: var(--ink); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--thread); }
+/* 선택된 탭 아래에 강조색 실선 */
 .tabs [role="tab"]::after {
   content: "";
-  position: absolute; left: 12px; right: 12px; bottom: 4px;
-  height: 0;
-  border-bottom: 3px dashed var(--thread);
+  position: absolute; left: 10px; right: 10px; bottom: -1px;
+  height: 2px;
+  background: var(--thread);
   opacity: 0;
-  transform: scaleX(.3);
-  transition: opacity .2s, transform .25s var(--ease-out);
+  transition: opacity .15s;
 }
-.tabs [role="tab"][aria-selected="true"]::after { opacity: 1; transform: scaleX(1); }
+.tabs [role="tab"][aria-selected="true"]::after { opacity: 1; }
 
 /* ---------- 본문 ---------- */
 main {
@@ -86,8 +84,8 @@ main[aria-busy="true"] { opacity: .55; transition: opacity .15s; cursor: progres
 main[aria-busy="true"]::before {
   content: "불러오는 중…";
   position: fixed; left: 50%; top: 45%; transform: translateX(-50%);
-  padding: 8px 18px; border-radius: 999px;
-  background: var(--card); box-shadow: var(--shadow); font-weight: 700;
+  padding: 8px 16px; border-radius: var(--radius-m);
+  background: var(--card); border: 1px solid var(--line); font-weight: 700;
 }
 
 .page-head {
@@ -95,8 +93,8 @@ main[aria-busy="true"]::before {
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 }
-.page-title { font-family: var(--font-hand); font-size: 1.9rem; font-weight: 700; color: var(--thread); }
-.page-sub { color: var(--ink-soft); margin: 0; }
+.page-title { font-size: 1.3rem; font-weight: 800; color: var(--ink); }
+.page-sub { color: var(--ink-soft); margin: 2px 0 0; font-size: .9rem; }
 
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); }
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }

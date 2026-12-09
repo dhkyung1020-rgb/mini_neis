@@ -27,13 +27,12 @@
 
   <header class="topbar">
     <div class="brand">
-      <svg class="brand-needle" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-        <path d="M6 34 L32 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-        <ellipse cx="31" cy="9" rx="2.4" ry="1.2" transform="rotate(-45 31 9)" fill="none" stroke="currentColor" stroke-width="1.2"/>
-        <path d="M31 9 C 38 16, 22 22, 30 32" fill="none" stroke="var(--thread)" stroke-width="1.6" stroke-dasharray="3 3"/>
+      <svg class="brand-needle" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="1" y="1" width="22" height="22" rx="6" fill="var(--thread)"/>
+        <path d="M6 12 H18" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/>
       </svg>
       <h1 class="brand-name">한땀</h1>
-      <span class="brand-sub">생활기록부 작업대</span>
+      <span class="brand-sub">생활기록부 작성·보관</span>
     </div>
 
     <div class="topbar-tools">
@@ -53,13 +52,13 @@
 
       <div class="user-menu">
         <button type="button" id="user-menu-btn" class="btn btn-ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu-list" aria-label="사용자 메뉴 열기">
-          <span class="avatar" aria-hidden="true">🧶</span>
+          <span class="avatar" aria-hidden="true">👤</span>
           <span id="user-name">체험 모드</span>
         </button>
         <ul id="user-menu-list" class="menu" role="menu" hidden>
           <li role="none"><button role="menuitemradio" data-theme-choice="system" aria-label="테마: 시스템 설정 따르기">🖥️ 시스템 설정 따르기</button></li>
-          <li role="none"><button role="menuitemradio" data-theme-choice="light" aria-label="테마: 리넨(밝게)">☀️ 리넨 (밝게)</button></li>
-          <li role="none"><button role="menuitemradio" data-theme-choice="dark" aria-label="테마: 데님(어둡게)">🌙 데님 (어둡게)</button></li>
+          <li role="none"><button role="menuitemradio" data-theme-choice="light" aria-label="테마: 밝게">☀️ 밝게</button></li>
+          <li role="none"><button role="menuitemradio" data-theme-choice="dark" aria-label="테마: 어둡게">🌙 어둡게</button></li>
           <li role="separator" class="menu-sep"></li>
           <li role="none"><button role="menuitem" data-action="logout" aria-label="로그아웃">🚪 로그아웃</button></li>
         </ul>
