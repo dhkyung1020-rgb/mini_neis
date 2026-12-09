@@ -6,7 +6,7 @@
 // ※ 이 주소는 공개돼도 괜찮습니다. 비밀번호는 주소록 스크립트에서만 확인하고
 //   해시로만 저장돼요.
 // ─────────────────────────────────────────────────────────────
-export const ADDRESSBOOK_URL = 'https://script.google.com/macros/s/AKfycbxKcDabwFKZaJZSST-jaDJeJTg2JJlwTq2ddWWjUBS-i2N542OhHOWu57hktELzthTvSA/exec';
+export const ADDRESSBOOK_URL = 'https://script.google.com/macros/s/AKfycbylTcT6bhCU-laiT4EMRqnV83T1zH1_FGqXuf8R59O2U9PEBYn2JEKbOvTSIQIX-k_fEw/exec';
 
 /** 아무 입력이 없으면 자동 로그아웃 (분) */
 export const IDLE_LOGOUT_MINUTES = 30;
