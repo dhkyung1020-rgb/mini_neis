@@ -41,7 +41,7 @@ export function createMockAdapter() {
     },
 
     async upsert(table, rows) {
-      await delay(250);
+      await delay(120);
       const all = read(table);
       const index = new Map(all.map((r, i) => [r.id, i]));
       for (const row of rows) {

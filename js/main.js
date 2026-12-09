@@ -6,9 +6,10 @@ import { currentSchoolYear } from './core/schema.js';
 import { bindSaveStatus, bindUserMenu, bindTabs, markTab, fillYearSelect } from './ui/chrome.js';
 import { toast } from './ui/toast.js';
 import * as pages from './features/pages.js';
+import { renderSetuk } from './features/setuk/index.js';
 
 const ROUTES = {
-  setuk: pages.renderSetuk,
+  setuk: renderSetuk,
   club: pages.renderClub,
   homeroom: pages.renderHomeroom,
   library: pages.renderLibrary,
@@ -19,16 +20,21 @@ const YEAR_KEY = 'hanttam:year';
 // 2단계: 브라우저 저장소(mock)로 동작. 6·7단계에서 로그인 후 원격 저장소로 바뀐다.
 const store = createStore(createMockAdapter());
 
-function currentRoute() {
-  const r = location.hash.replace(/^#\/?/, '');
-  return ROUTES[r] ? r : 'setuk';
+function parseHash() {
+  const [r, sub] = location.hash.replace(/^#\/?/, '').split('/');
+  return { route: ROUTES[r] ? r : 'setuk', sub: sub || '' };
 }
+const currentRoute = () => parseHash().route;
 
+// 화면을 바꿀 때 이전 화면이 붙인 이벤트 등을 정리
+let cleanups = [];
 function render() {
-  const route = currentRoute();
+  const { route, sub } = parseHash();
+  cleanups.forEach((fn) => fn());
+  cleanups = [];
   markTab(route);
   const main = $('#main');
-  main.replaceChildren(ROUTES[route]({ store, year: store.year }));
+  main.replaceChildren(ROUTES[route]({ store, year: store.year, sub, onCleanup: (fn) => cleanups.push(fn) }));
 }
 
 function go(route) {
@@ -37,9 +43,24 @@ function go(route) {
 }
 
 async function changeYear(year) {
-  await store.load(year);
-  sessionStorage.setItem(YEAR_KEY, String(year));
-  render();
+  const main = $('#main');
+  const select = $('#year-select');
+  // 남은 저장을 마치고 새 학년도를 불러오는 동안 화면을 잠근다
+  main.setAttribute('aria-busy', 'true');
+  main.inert = true;
+  select.disabled = true;
+  try {
+    await store.load(year);
+    sessionStorage.setItem(YEAR_KEY, String(year));
+    render();
+  } catch (err) {
+    toast('학년도를 불러오지 못했어요: ' + err.message, 'error', 6000);
+    select.value = String(store.year);
+  } finally {
+    main.removeAttribute('aria-busy');
+    main.inert = false;
+    select.disabled = false;
+  }
 }
 
 function bindShortcuts() {
