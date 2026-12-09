@@ -10,6 +10,8 @@ import { toast } from '../ui/toast.js';
 import { callAi, reviewChanges } from './ai.js';
 import { saveToLibrary } from './library.js';
 
+const KIND_OF = { 세특: 'setuk', 동아리: 'club', 행발: 'homeroom' };
+const POLISH_LABEL = { 세특: '✨ AI 세특 다듬기', 동아리: '✨ AI 동아리 다듬기', 행발: '✨ AI 행발 다듬기' };
 const KIND_LABEL = { typo: '맞춤법', banned: '기재 주의', style: '문체', space: '띄어쓰기', repeat: '반복' };
 
 export function lintOptions(store) {
@@ -126,14 +128,19 @@ export function textEditor({
     busy(btn, true);
     try {
       const limitChars = limit ? Math.floor(limit / 3) : undefined;
-      const out = await callAi(store, task, { text, limitChars });
+      const out = await callAi(store, task, { text, limitChars, kind: KIND_OF[category] || 'etc' });
       if (out == null) return;
       const final = await reviewChanges(title, ta.value, out);
       if (final != null) { setValue(final, true); toast('적용했어요.', 'ok', 1500); }
     } finally { busy(btn, false); }
   }
   const spellBtn = h('button.btn.btn-xs', { type: 'button', disabled, title: 'AI가 맞춤법·띄어쓰기만 고쳐요', onclick: (e) => aiRun(e.currentTarget, 'spell', 'AI 맞춤법 정밀검사') }, '✓ 맞춤법 정밀검사');
-  const polishBtn = h('button.btn.btn-xs', { type: 'button', disabled, title: '의미는 그대로 두고 자연스럽게', onclick: (e) => aiRun(e.currentTarget, 'polish', 'AI 다듬기') }, '✨ AI 다듬기');
+  const polishLabel = POLISH_LABEL[category] || '✨ AI 다듬기';
+  const polishBtn = h('button.btn.btn-sm.btn-ai', {
+    type: 'button', disabled,
+    title: '자유롭게 쓴 글·메모를 생활기록부 문장으로 고쳐 써요 (사실은 그대로)',
+    onclick: (e) => aiRun(e.currentTarget, 'polish', polishLabel.replace('✨ ', '')),
+  }, polishLabel);
   const libBtn = h('button.btn.btn-xs', {
     type: 'button', disabled, title: '고른 부분(없으면 전체)을 내 보관함에',
     onclick: () => {
@@ -144,7 +151,8 @@ export function textEditor({
 
   const el = h('div.editor', {},
     wrap,
-    h('div.editor-bar', {}, spool.el, h('span.spacer'), ...extraTools, spellBtn, polishBtn, libBtn),
+    h('div.editor-bar', {}, spool.el, h('span.spacer'), ...extraTools, polishBtn),
+    h('div.editor-bar', {}, h('span.spacer'), spellBtn, libBtn),
     issuesBox);
   spool.update(value);
   requestAnimationFrame(paint);

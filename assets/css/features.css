@@ -132,3 +132,4 @@
 .mini-lv.wide { width: auto; padding: 0 6px; border-radius: 999px; }
 .modal { --thread: var(--thread-setuk); }
 .subject-edit { margin-top: 8px; } .subject-edit summary { cursor: pointer; color: var(--ink-soft); } .subject-edit[open] summary { margin-bottom: 8px; }
+.btn-ai { border-color: color-mix(in srgb, var(--thread) 45%, var(--stitch)); color: var(--thread); } .btn-ai:hover { background: color-mix(in srgb, var(--thread) 8%, var(--card)); }
