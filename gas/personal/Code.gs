@@ -233,7 +233,12 @@ function checkTable_(t) {
 
 function sheetOf_(t) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(t);
+  var sh = null;
+  try { sh = ss.getSheetByName(t); if (sh) sh.getLastRow(); } catch (e) { sh = null; }
+  if (!sh) {
+    SpreadsheetApp.flush();
+    ss.getSheets().forEach(function (x) { if (x.getName() === t) sh = x; });
+  }
   if (!sh) {
     sh = ss.insertSheet(t);
     sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);

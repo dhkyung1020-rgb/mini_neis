@@ -231,13 +231,22 @@ function findUser_(userId) {
 }
 
 function sheet_(name) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var sh = findSheet_(SpreadsheetApp.getActiveSpreadsheet(), name);
   if (!sh) throw userError_('주소록이 아직 준비되지 않았어요. 관리자에게 알려 주세요.', 'NOT_READY');
   return sh;
 }
 
+// 시트를 지웠다 다시 만든 직후 getSheetByName 이 「시트가 없습니다」 오류를 낼 때가 있어 목록에서 직접 찾는다
+function findSheet_(ss, name) {
+  try { var sh = ss.getSheetByName(name); if (sh) { sh.getLastRow(); return sh; } } catch (e) { /* 아래에서 다시 찾음 */ }
+  SpreadsheetApp.flush();
+  var all = ss.getSheets();
+  for (var i = 0; i < all.length; i++) if (all[i].getName() === name) return all[i];
+  return null;
+}
+
 function ensureSheet_(ss, name, headers) {
-  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  var sh = findSheet_(ss, name) || ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
     sh.appendRow(headers);
     sh.setFrozenRows(1);
