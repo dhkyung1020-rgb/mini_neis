@@ -7,7 +7,6 @@
  * 학생 기록은 절대 저장하지 않는다.
  *
  * 처음 한 번: 편집기에서 setup 함수를 실행 → 웹 앱으로 배포(실행: 나, 액세스: 모든 사용자)
- * 공용 비밀번호 바꾸기: changeSharedPassword 함수 안의 값을 고쳐 실행
  * 선생님 비밀번호 초기화: resetPassword 함수 안의 아이디를 고쳐 실행 → 실행 로그에 임시 비밀번호
  */
 
@@ -19,7 +18,7 @@ var HASH_ROUNDS = 300;
 var TOKEN_HOURS = 6;
 var MAX_FAILS = 5;            // 아이디별 비밀번호 연속 실패 허용 횟수
 var LOCK_SECONDS = 600;       // 넘으면 10분 잠금
-var MAX_SHARED_FAILS = 30;    // 공용 비밀번호 실패(전체) 10분당 허용 횟수
+var MAX_SIGNUPS = 30;         // 10분 동안 새로 만들 수 있는 계정 수 (전체)
 
 /* ======================= 관리자가 편집기에서 실행하는 함수 ======================= */
 
@@ -28,15 +27,8 @@ function setup() {
   ensureSheet_(ss, SHEET_USERS, USER_HEADERS);
   ensureSheet_(ss, SHEET_PUBLIC, PUBLIC_HEADERS);
   var props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('SHARED_PASSWORD')) props.setProperty('SHARED_PASSWORD', '0707');
   if (!props.getProperty('TOKEN_SECRET')) props.setProperty('TOKEN_SECRET', Utilities.getUuid() + Utilities.getUuid());
   Logger.log('준비 완료. 이제 [배포] → [새 배포] → 웹 앱(액세스: 모든 사용자)으로 배포하세요.');
-}
-
-function changeSharedPassword() {
-  var NEW_PASSWORD = '0707'; // ← 여기를 새 비밀번호로 고친 뒤 실행
-  PropertiesService.getScriptProperties().setProperty('SHARED_PASSWORD', String(NEW_PASSWORD));
-  Logger.log('공용 비밀번호를 바꿨습니다.');
 }
 
 function resetPassword() {
@@ -75,10 +67,8 @@ function doPost(e) {
 }
 
 var ACTIONS = {
-  checkShared: function (b) { requireShared_(b.shared); return true; },
-
   signup: function (b) {
-    requireShared_(b.shared);
+    limitSignups_();
     var userId = String(b.userId || '').trim();
     var password = String(b.password || '');
     if (!/^[A-Za-z0-9_]{3,20}$/.test(userId)) throw userError_('아이디는 영문·숫자·밑줄(_)로 3~20자예요.', 'INVALID');
@@ -96,7 +86,6 @@ var ACTIONS = {
   },
 
   login: function (b) {
-    requireShared_(b.shared);
     var userId = String(b.userId || '').trim();
     var cache = CacheService.getScriptCache();
     var failKey = 'fail:' + userId.toLowerCase();
@@ -198,16 +187,11 @@ var ACTIONS = {
 
 /* ======================= 도우미 ======================= */
 
-function requireShared_(shared) {
+function limitSignups_() {
   var cache = CacheService.getScriptCache();
-  var fails = Number(cache.get('sharedFails') || 0);
-  if (fails >= MAX_SHARED_FAILS) throw userError_('잠시 뒤에 다시 해 주세요.', 'LOCKED');
-  var expected = PropertiesService.getScriptProperties().getProperty('SHARED_PASSWORD');
-  if (!expected) throw userError_('주소록이 아직 준비되지 않았어요. 관리자에게 알려 주세요.', 'NOT_READY');
-  if (String(shared || '') !== expected) {
-    cache.put('sharedFails', String(fails + 1), LOCK_SECONDS);
-    throw userError_('공용 비밀번호가 맞지 않아요.', 'SHARED');
-  }
+  var n = Number(cache.get('signups') || 0);
+  if (n >= MAX_SIGNUPS) throw userError_('지금 가입 요청이 많아요. 잠시 뒤에 다시 해 주세요.', 'LOCKED');
+  cache.put('signups', String(n + 1), LOCK_SECONDS);
 }
 
 function hashPassword_(salt, password) {

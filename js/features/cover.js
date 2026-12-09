@@ -1,15 +1,13 @@
 // 표지: 소개 + 로그인/회원가입
-// 원격 모드 흐름: ① 공용 비밀번호 → ② 로그인 또는 회원가입
+// 아이디·비밀번호로 로그인하거나 새 계정을 만든다
 import { h } from '../ui/dom.js';
 import { logo } from '../ui/logo.js';
 import { openDialog } from '../ui/modal.js';
 import { renderGuide } from './guide.js';
-import { authMode, checkShared, signup, login, takeLogoutNotice, validateCredentials } from '../core/auth.js';
+import { authMode, signup, login, takeLogoutNotice, validateCredentials } from '../core/auth.js';
 
 export function renderCover({ onLogin }) {
   const remote = authMode() === 'remote';
-  let shared = '';          // 공용 비밀번호: 메모리에만 들고 있음
-  let sharedOk = !remote;   // 체험 모드는 확인 단계 없음
   let tab = 'login';
 
   const msg = h('p.auth-msg', { role: 'alert', 'aria-live': 'assertive' });
@@ -27,28 +25,6 @@ export function renderCover({ onLogin }) {
 
   const field = (label, input, hint) => h('label.field', {}, h('span.field-label', {}, label), input, hint && h('span.field-hint', {}, hint));
 
-  function sharedStep() {
-    const input = h('input.input.input-lg', { type: 'password', inputMode: 'numeric', autocomplete: 'off', id: 'shared-pw', 'aria-describedby': 'shared-hint' });
-    const btn = h('button.btn.btn-primary.btn-lg', { type: 'submit' }, '다음');
-    return h('form.stack', {
-      onsubmit: (e) => {
-        e.preventDefault();
-        setMsg('');
-        if (!input.value) { setMsg('공용 비밀번호를 넣어 주세요.'); input.focus(); return; }
-        busy(btn, async () => {
-          await checkShared(input.value);
-          shared = input.value;
-          sharedOk = true;
-          draw();
-        });
-      },
-    },
-    h('p.step-label', {}, h('span.step-dot', {}, '1'), '학교 공용 비밀번호'),
-    field('공용 비밀번호', input),
-    h('p.field-hint', { id: 'shared-hint' }, '선생님들께 안내받은 비밀번호예요. 한 번 확인하면 아이디로 로그인할 수 있어요.'),
-    btn);
-  }
-
   function loginForm() {
     const id = h('input.input.input-lg', { type: 'text', autocomplete: 'username', autocapitalize: 'off', spellcheck: false, id: 'login-id' });
     const pw = h('input.input.input-lg', { type: 'password', autocomplete: 'current-password', id: 'login-pw' });
@@ -58,7 +34,7 @@ export function renderCover({ onLogin }) {
         e.preventDefault();
         setMsg('');
         if (!id.value || !pw.value) { setMsg('아이디와 비밀번호를 넣어 주세요.'); (id.value ? pw : id).focus(); return; }
-        busy(btn, async () => onLogin(await login({ shared, userId: id.value.trim(), password: pw.value })));
+        busy(btn, async () => onLogin(await login({ userId: id.value.trim(), password: pw.value })));
       },
     },
     field('아이디', id),
@@ -85,8 +61,8 @@ export function renderCover({ onLogin }) {
         }
         busy(btn, async () => {
           const userId = id.value.trim();
-          await signup({ shared, userId, password: pw.value, scriptUrl: url.value.trim(), linkKey: key.value.trim() });
-          onLogin(await login({ shared, userId, password: pw.value }));
+          await signup({ userId, password: pw.value, scriptUrl: url.value.trim(), linkKey: key.value.trim() });
+          onLogin(await login({ userId, password: pw.value }));
         });
       },
     },
@@ -110,10 +86,10 @@ export function renderCover({ onLogin }) {
       }, label)));
 
     card.replaceChildren(...[
-      h('h2.auth-title', { id: 'auth-title' }, sharedOk ? (tab === 'login' ? '로그인' : '새 계정 만들기') : '시작하기'),
+      h('h2.auth-title', { id: 'auth-title' }, tab === 'login' ? '로그인' : '새 계정 만들기'),
       !remote && h('p.demo-badge', {}, h('strong', {}, '체험 모드'), ' · 계정과 기록이 이 컴퓨터 브라우저에만 저장돼요.'),
       notice && h('p.auth-msg', { dataset: { kind: 'info' } }, notice),
-      sharedOk ? [remote && h('p.step-label.done', {}, h('span.step-dot', {}, '✓'), '공용 비밀번호 확인됨'), tabs, tab === 'login' ? loginForm() : signupForm()] : sharedStep(),
+      tabs, tab === 'login' ? loginForm() : signupForm(),
       msg,
     ].flat().filter(Boolean));
     card.querySelector('input')?.focus();

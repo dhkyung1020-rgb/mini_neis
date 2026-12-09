@@ -3,9 +3,8 @@
 // 연결 키는 선생님 비밀번호로 잠가서(vault.js) 주소록에 보관한다.
 // 어느 컴퓨터에서든 아이디·비밀번호로 로그인하면 브라우저가 키를 풀어 개인 스크립트에 연결한다.
 //
-// 원격 모드: 주소록 스크립트(ADDRESSBOOK_URL)에서 공용 비밀번호와 계정을 확인한다.
+// 원격 모드: 주소록 스크립트(ADDRESSBOOK_URL)에서 계정을 확인한다.
 // 체험 모드: 주소록이 아직 없을 때. 계정을 이 브라우저(localStorage)에만 만든다.
-//           공용 비밀번호는 코드에 넣지 않으므로 체험 모드에서는 확인하지 않는다.
 
 import { ADDRESSBOOK_URL, IDLE_LOGOUT_MINUTES } from '../config.js';
 import { postJSON, ApiError } from './api.js';
@@ -29,19 +28,13 @@ export function validateCredentials(userId, password) {
 /* ---------- 주소록과 통신 ---------- */
 const call = (action, payload) => postJSON(ADDRESSBOOK_URL, { action, ...payload });
 
-export async function checkShared(shared) {
-  if (authMode() === 'demo') return true;
-  await call('checkShared', { shared });
-  return true;
-}
-
-export async function signup({ shared, userId, password, scriptUrl = '', linkKey = '' }) {
+export async function signup({ userId, password, scriptUrl = '', linkKey = '' }) {
   const bad = validateCredentials(userId, password);
   if (bad) throw new ApiError(bad, { code: 'INVALID' });
   // 연결 키는 비밀번호로 잠가서 보낸다 (주소록 관리자도 볼 수 없음)
   const sealed = await sealLinkKey(linkKey, password);
   if (authMode() === 'remote') {
-    await call('signup', { shared, userId, password, scriptUrl, linkKey: sealed });
+    await call('signup', { userId, password, scriptUrl, linkKey: sealed });
     return;
   }
   const users = demoUsers();
@@ -51,13 +44,13 @@ export async function signup({ shared, userId, password, scriptUrl = '', linkKey
   localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
 }
 
-export async function login({ shared, userId, password }) {
+export async function login({ userId, password }) {
   const bad = validateCredentials(userId, password);
   if (bad) throw new ApiError('아이디 또는 비밀번호가 맞지 않아요.', { code: 'AUTH' });
   let session;
   let storedKey;
   if (authMode() === 'remote') {
-    const d = await call('login', { shared, userId, password });
+    const d = await call('login', { userId, password });
     storedKey = d.linkKey;
     session = { mode: 'remote', userId: d.userId, scriptUrl: d.scriptUrl, token: d.token, tokenExp: d.exp };
   } else {

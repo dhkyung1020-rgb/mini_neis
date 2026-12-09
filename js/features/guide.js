@@ -32,14 +32,13 @@ export function renderGuide() {
         h('span', {}, '기본 코드를 지우고 주소록 코드를 붙여넣고 저장해요. ',
           h('button.btn.btn-xs', { type: 'button', onclick: () => copyFile('gas/addressbook/Code.gs', '주소록') }, '주소록 코드 복사'), ' ',
           h('a.small', { href: 'gas/addressbook/Code.gs', target: '_blank', rel: 'noopener' }, '파일 보기')),
-        '함수 목록에서 setup 을 골라 [실행] → 권한 허용. (공용 비밀번호 0707 은 스크립트 속성에 저장돼요)',
+        '함수 목록에서 setup 을 골라 [실행] → 권한 허용.',
         '[배포 → 새 배포 → 웹 앱], 실행: 나, 액세스: 모든 사용자 → 배포 → 웹 앱 주소 복사.',
         'GitHub 저장소의 js/config.js 에서 ADDRESSBOOK_URL = \'웹 앱 주소\' 로 고쳐 저장(커밋)해요. 1~2분 뒤 반영돼요.'),
-      h('p.small.muted', {}, '공용 비밀번호 바꾸기: changeSharedPassword 함수 안의 값을 고쳐 실행. 선생님 비밀번호 초기화: resetPassword 함수.')),
+      h('p.small.muted', {}, '선생님 비밀번호 초기화: resetPassword 함수 안의 아이디를 고쳐 실행 → 실행 로그에 임시 비밀번호.')),
 
     step(2, '계정 만들기',
-      ol('아주 나이스 표지에서 공용 비밀번호(관리자에게 받기)를 넣어요.',
-        '「처음이에요」에서 아이디와 비밀번호를 만들어요. 개인 스크립트 칸은 비워 두고 나중에 넣어도 돼요.')),
+      ol('아주 나이스 표지의 「처음이에요」에서 아이디와 비밀번호를 만들어요. 개인 스크립트 칸은 비워 두고 나중에 넣어도 돼요.')),
 
     step(3, '개인 스크립트 만들기 (내 기록 저장소)',
       ol('내 구글 드라이브에서 새 스프레드시트를 만들어요. (이름 예: 아주 나이스 기록)',
