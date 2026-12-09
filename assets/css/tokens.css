@@ -4,8 +4,9 @@
    글자 대비는 WCAG AA(4.5:1) 이상이 되도록 골랐습니다.
    ========================================================== */
 :root {
-  --font-body: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", "맑은 고딕", sans-serif;
-  --font-hand: "Gaegu", "Pretendard Variable", cursive;
+  /* 뉴굴림: 학교 PC(Windows)에 기본 설치. 없는 컴퓨터(맥 등)는 굴림 → Pretendard 순으로 대체 */
+  --font-body: "New Gulim", "새굴림", NewGulim, Gulim, "굴림", "Pretendard Variable", Pretendard, -apple-system, sans-serif;
+  --font-hand: var(--font-body);
 
   --radius-s: 6px;
   --radius-m: 10px;
