@@ -34,7 +34,8 @@ export async function callAi(store, task, payload) {
   const model = (getSetting(store, 'aiModel') || '').trim();
   try {
     const adapter = store.adapter;
-    if (adapter.ping && !support.has(adapter)) {
+    // 「아직 옛 코드」로 확인된 경우엔 매번 다시 확인 (그사이 새 버전으로 배포했을 수 있음)
+    if (adapter.ping && support.get(adapter) !== true) {
       try { support.set(adapter, ((await adapter.ping()).features || []).includes('custom')); }
       catch { support.set(adapter, false); }
     }
