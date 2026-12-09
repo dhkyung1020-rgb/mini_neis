@@ -5,6 +5,8 @@ import { toast } from '../ui/toast.js';
 import { confirmBox } from '../ui/modal.js';
 import { writeClipboard } from '../core/copy.js';
 import { publicAvailable, publicList, publicAdd, publicDelete } from '../core/publiclib.js';
+import { textEditor, KIND_OF } from './editor.js';
+import { callAi, reviewChanges } from './ai.js';
 
 export const CATEGORIES = ['세특', '동아리', '행발', '기타'];
 
@@ -29,9 +31,9 @@ export function renderLibrary({ store, session, onCleanup }) {
   const drawTabs = () => tabs.replaceChildren(...[['mine', '내 보관함'], ['public', '공용 보관함']].map(([v, label]) =>
     h('button', { type: 'button', role: 'radio', 'aria-checked': String(view === v), onclick: () => { view = v; sessionStorage.setItem(VIEW_KEY, v); drawTabs(); draw(); } }, label)));
 
-  const catSel = h('select.select', { 'aria-label': '분류', onchange: (e) => { cat = e.target.value; draw(); } },
+  const catSel = h('select.select.small', { 'aria-label': '분류', onchange: (e) => { cat = e.target.value; draw(); } },
     h('option', { value: '' }, '모든 분류'), CATEGORIES.map((c) => h('option', { value: c }, c)));
-  const search = h('input.input', { type: 'search', placeholder: '찾을 낱말', 'aria-label': '문장 찾기', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
+  const search = h('input.input.lib-search', { type: 'search', placeholder: '찾을 낱말', 'aria-label': '문장 찾기', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
 
   const match = (r) => (!cat || r.category === cat) && (!q || r.text.includes(q));
 
@@ -42,16 +44,31 @@ export function renderLibrary({ store, session, onCleanup }) {
 
   /* ---- 내 보관함 ---- */
   function drawMine() {
-    const newCat = h('select.select', { 'aria-label': '새 문장 분류' }, CATEGORIES.map((c) => h('option', { value: c, selected: c === (cat || '세특') }, c)));
-    const newText = h('textarea.textarea', { rows: 2, placeholder: '자주 쓰는 문장을 넣어 두세요. 학생 이름은 넣지 마세요.', 'aria-label': '새 문장' });
+    let addCat = cat || '세특';
+    const editorBox = h('div');
+    let ed = null;
+    const makeEditor = () => {
+      const keep = ed ? ed.ta.value : '';
+      ed = textEditor({
+        store, rows: 3, label: '새 문장', category: addCat, showLibrary: false,
+        placeholder: '자주 쓰는 문장이나 메모를 자유롭게 써 보세요. 「AI 다듬기」로 생활기록부 문장으로 고칠 수 있어요. 학생 이름은 넣지 마세요.',
+        value: keep,
+      });
+      editorBox.replaceChildren(ed.el);
+    };
+    makeEditor();
+    const newCat = h('select.select.small', { 'aria-label': '새 문장 분류', onchange: (e) => { addCat = e.target.value; makeEditor(); } },
+      CATEGORIES.map((c) => h('option', { value: c, selected: c === addCat }, c)));
     const add = h('form.card.stack', {
       onsubmit: (e) => {
         e.preventDefault();
-        saveToLibrary(store, newText.value, newCat.value);
-        newText.value = '';
+        saveToLibrary(store, ed.ta.value, addCat);
+        ed.setValue('');
         draw();
       },
-    }, h('div.row', {}, newCat, h('span.spacer'), h('button.btn.btn-primary.btn-sm', { type: 'submit' }, '넣기')), newText);
+    },
+    h('div.row', {}, h('h3.card-title', { style: { margin: 0 } }, '새 문장 넣기'), newCat, h('span.spacer'), h('button.btn.btn-primary.btn-sm', { type: 'submit' }, '보관함에 넣기')),
+    editorBox);
 
     const rows = store.all('my_library').filter(match).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     const list = rows.length ? h('ul.lib-list', {}, rows.map((r) => {
@@ -65,6 +82,30 @@ export function renderLibrary({ store, session, onCleanup }) {
         h('div.row', {},
           catEdit,
           h('span.spacer'),
+          h('button.btn.btn-xs.btn-ai', {
+            type: 'button', title: '이 문장을 생활기록부 문장으로 다듬어요',
+            onclick: async (e) => {
+              const btn = e.currentTarget; btn.disabled = true;
+              try {
+                const out = await callAi(store, 'polish', { text: ta.value, kind: KIND_OF[r.category] || 'etc' });
+                if (out == null) return;
+                const final = await reviewChanges('AI 다듬기', ta.value, out);
+                if (final != null) { store.put('my_library', { ...store.get('my_library', r.id), text: final.trim() }); draw(); }
+              } finally { btn.disabled = false; }
+            },
+          }, '✨ AI 다듬기'),
+          h('button.btn.btn-xs.btn-ai', {
+            type: 'button', title: '뜻은 같고 표현이 다른 문장을 하나 더 만들어 보관함에 넣어요 (학생마다 다르게 쓸 때)',
+            onclick: async (e) => {
+              const btn = e.currentTarget; btn.disabled = true;
+              try {
+                const out = await callAi(store, 'variant', { text: ta.value, kind: KIND_OF[r.category] || 'etc' });
+                if (out == null) return;
+                const ok = await confirmBox('AI 변형 문장', out, '보관함에 넣기');
+                if (ok) { saveToLibrary(store, out, r.category); draw(); }
+              } finally { btn.disabled = false; }
+            },
+          }, '✨ 변형 만들기'),
           h('button.btn.btn-xs', { type: 'button', onclick: () => copy(ta.value) }, '복사'),
           publicAvailable(session) && h('button.btn.btn-xs', {
             type: 'button', title: '다른 선생님들도 볼 수 있게 공용 보관함에 올려요',
@@ -111,6 +152,16 @@ export function renderLibrary({ store, session, onCleanup }) {
           h('span.spacer'),
           h('button.btn.btn-xs', { type: 'button', onclick: () => copy(r.text) }, '복사'),
           h('button.btn.btn-xs', { type: 'button', onclick: () => saveToLibrary(store, r.text, r.category || '기타') }, '내 보관함에 담기'),
+          h('button.btn.btn-xs.btn-ai', {
+            type: 'button', title: '뜻은 같고 표현을 바꾼 문장을 내 보관함에 넣어요',
+            onclick: async (e) => {
+              const btn = e.currentTarget; btn.disabled = true;
+              try {
+                const out = await callAi(store, 'variant', { text: r.text, kind: KIND_OF[r.category] || 'etc' });
+                if (out != null && await confirmBox('AI 변형 문장', out, '내 보관함에 넣기')) saveToLibrary(store, out, r.category || '기타');
+              } finally { btn.disabled = false; }
+            },
+          }, '✨ 변형해서 담기'),
           String(r.authorId).toLowerCase() === me && h('button.btn.btn-xs.btn-ghost', {
             type: 'button',
             onclick: async () => {

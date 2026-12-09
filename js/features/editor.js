@@ -10,7 +10,7 @@ import { toast } from '../ui/toast.js';
 import { callAi, reviewChanges } from './ai.js';
 import { saveToLibrary } from './library.js';
 
-const KIND_OF = { 세특: 'setuk', 동아리: 'club', 행발: 'homeroom' };
+export const KIND_OF = { 세특: 'setuk', 동아리: 'club', 행발: 'homeroom' };
 const POLISH_LABEL = { 세특: '✨ AI 세특 다듬기', 동아리: '✨ AI 동아리 다듬기', 행발: '✨ AI 행발 다듬기' };
 const KIND_LABEL = { typo: '맞춤법', banned: '기재 주의', style: '문체', space: '띄어쓰기', repeat: '반복' };
 
@@ -24,7 +24,7 @@ export function lintOptions(store) {
 
 export function textEditor({
   store, value = '', limit, label = '내용', rows = 7, disabled = false, placeholder = '',
-  onInput = () => {}, category = '기타', extraTools = [],
+  onInput = () => {}, category = '기타', extraTools = [], showLibrary = true,
 }) {
   const rule = getSetting(store, 'byteRule');
   const spool = createSpool({ limit, rule, label: `${label} 바이트` });
@@ -152,7 +152,7 @@ export function textEditor({
   const el = h('div.editor', {},
     wrap,
     h('div.editor-bar', {}, spool.el, h('span.spacer'), ...extraTools, polishBtn),
-    h('div.editor-bar', {}, h('span.spacer'), spellBtn, libBtn),
+    h('div.editor-bar', {}, h('span.spacer'), spellBtn, showLibrary && libBtn),
     issuesBox);
   spool.update(value);
   requestAnimationFrame(paint);
