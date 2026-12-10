@@ -81,7 +81,7 @@ export function createMockAdapter(userId = 'guest') {
     hasData() { return TABLES.some((t) => t !== 'settings' && read(t).length > 0); },
 
     async ai() {
-      throw new ApiError('AI는 개인 스크립트를 연결하고 Gemini 키를 넣어야 쓸 수 있어요. (설정 → 계정과 연결, 사용 안내 4단계)', { code: 'NO_SCRIPT' });
+      throw new ApiError('AI는 개인 스크립트를 연결하고 AI 키(Claude 또는 Gemini)를 넣어야 쓸 수 있어요. (설정 → 계정과 연결, 사용 안내 4단계)', { code: 'NO_SCRIPT' });
     },
   };
 }

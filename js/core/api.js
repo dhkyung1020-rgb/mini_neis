@@ -14,11 +14,11 @@ export class ApiError extends Error {
 const RETRY_DELAYS = [800, 2000, 5000];
 const TIMEOUT_MS = 25000;
 
-export async function postJSON(url, body, { retries = RETRY_DELAYS.length } = {}) {
+export async function postJSON(url, body, { retries = RETRY_DELAYS.length, timeout = TIMEOUT_MS } = {}) {
   let lastErr;
   for (let i = 0; i <= retries; i++) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => ctrl.abort(), timeout);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -37,7 +37,7 @@ export async function postJSON(url, body, { retries = RETRY_DELAYS.length } = {}
     } catch (e) {
       clearTimeout(timer);
       if (e instanceof ApiError) throw e;
-      lastErr = new ApiError(e.name === 'AbortError' ? '응답이 너무 늦어요.' : '네트워크에 연결하지 못했어요.', { code: 'NETWORK', fatal: false });
+      lastErr = new ApiError(e.name === 'AbortError' ? (timeout > TIMEOUT_MS ? 'AI 응답이 너무 늦어요. 글을 조금 짧게 하거나 잠시 뒤 다시 해 주세요.' : '응답이 너무 늦어요.') : '네트워크에 연결하지 못했어요.', { code: 'NETWORK', fatal: false });
       if (i < retries) await new Promise((r) => setTimeout(r, RETRY_DELAYS[i] ?? 5000));
     }
   }

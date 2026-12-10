@@ -6,7 +6,10 @@
 2. `Code.gs` 내용을 붙여넣고 저장
 3. 함수 목록에서 `setup` 실행 → 권한 허용([고급] → [(안전하지 않음)으로 이동] → [허용])
 4. 실행 로그의 **연결 키** 복사 (다시 보기: `showLinkKey`, 바꾸기: `newLinkKey`)
-5. (선택) [프로젝트 설정 → 스크립트 속성]에 `GEMINI_API_KEY` = 내 Gemini 키 (`GEMINI_MODEL` 로 기본 모델도 바꿀 수 있음)
+5. (선택) [프로젝트 설정 → 스크립트 속성]에 AI 키 넣기
+   - Claude: `ANTHROPIC_API_KEY` = 내 Claude API 키 (유료, `CLAUDE_MODEL` 로 기본 모델 변경 가능, 기본 `claude-opus-5-5`)
+   - Gemini: `GEMINI_API_KEY` = 내 Gemini 키 (`GEMINI_MODEL` 로 기본 모델 변경 가능)
+   - 둘 다 있으면 사이트 [설정 → AI]에서 고름 (자동이면 Claude)
 6. [배포 → 새 배포 → 웹 앱] 실행: 나 / 액세스: 모든 사용자 → 웹 앱 주소 복사
 7. 아주 나이스 [설정 → 계정과 연결]에 주소와 연결 키 입력
 

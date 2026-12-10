@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   // 「내 몫」 한도: 과목별. 0 이면 쓰지 않음
   myShare: {},             // 과목 id → 바이트, 0 이면 쓰지 않음
   subjects: [],            // [{ id, name, color }] 과목은 선생님이 직접 정함
+  aiProvider: 'auto',     // auto | claude | gemini (auto: 개인 스크립트에 Claude 키가 있으면 Claude)
   aiModel: '',            // 4-3: 코드에 고정하지 않고 설정에서 입력
   aiNoticeSeen: false,
   keywordChips: ['성실', '배려', '책임감', '리더십', '자기주도성', '협력', '창의성', '끈기', '공감', '정직'],

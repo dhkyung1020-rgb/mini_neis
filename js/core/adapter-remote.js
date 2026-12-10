@@ -24,6 +24,7 @@ export function createRemoteAdapter({ url, key }) {
     exportAll: () => call('exportAll'),
     importAll: (backup, { merge = false } = {}) => call('importAll', { backup, merge }),
     setMeta: (meta) => call('setMeta', meta),
-    ai: (task, payload) => call('ai', { task, ...payload }, { retries: 0 }),
+    // AI는 오래 걸릴 수 있음 (Apps Script 바깥 요청 한도 약 60초 + 여유). 다시 시도하지 않음 (중복 과금 방지)
+    ai: (task, payload) => call('ai', { task, ...payload }, { retries: 0, timeout: 100000 }),
   };
 }

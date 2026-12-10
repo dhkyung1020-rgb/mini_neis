@@ -14,7 +14,7 @@
 1. **(관리자 1명)** 주소록 스크립트 배포 → `js/config.js` 의 `ADDRESSBOOK_URL` 에 웹 앱 주소 입력·커밋. → [gas/addressbook/README.md](gas/addressbook/README.md)
 2. 선생님: 표지의 「처음이에요」로 계정 만들기
 3. 내 드라이브에 새 스프레드시트 → 확장 프로그램 → Apps Script → [gas/personal/Code.gs](gas/personal/Code.gs) 붙여넣기 → `setup` 실행 → 실행 로그의 **연결 키** 복사
-4. (선택) 스크립트 속성 `GEMINI_API_KEY` 에 Gemini 키
+4. (선택) 스크립트 속성 `ANTHROPIC_API_KEY`(Claude) 또는 `GEMINI_API_KEY`(Gemini)에 AI 키
 5. 배포 → 새 배포 → 웹 앱(실행: 나, 액세스: 모든 사용자) → 주소 복사
 6. 앱 **설정 → 계정과 연결**에 주소·연결 키·비밀번호 → 「연결 저장」. 위쪽에 「내 드라이브에 저장」이 보이면 끝.
 

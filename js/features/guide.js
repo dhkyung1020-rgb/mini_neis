@@ -49,11 +49,12 @@ export function renderGuide() {
         '위쪽 함수 목록에서 setup 을 고르고 [실행]. 권한 창이 뜨면 내 계정 → [고급] → [(안전하지 않음)으로 이동] → [허용].',
         '아래 실행 로그에 나온 「연결 키」를 복사해 둬요. (다시 보려면 showLinkKey 실행)')),
 
-    step(4, '(선택) AI 쓰기: Gemini API 키 넣기',
-      ol(h('span', {}, h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Google AI Studio'), '에서 API 키를 만들어요.'),
-        'Apps Script 왼쪽 [프로젝트 설정(⚙️)] → 아래 [스크립트 속성] → [속성 추가]: 이름 GEMINI_API_KEY, 값은 내 키 → 저장.',
-        '모델 이름은 아주 나이스 [설정 → AI]에서 바꿀 수 있어요.'),
-      h('p.small.muted', {}, '키는 내 개인 스크립트에만 있고 브라우저로 나가지 않아요. AI에는 문장 내용만 보내요. 무료 사용량으로 쓰면 Google이 내용을 서비스 개선에 쓸 수 있어요.')),
+    step(4, '(선택) AI 쓰기: Claude 또는 Gemini API 키 넣기',
+      ol(h('span', {}, h('strong', {}, 'Claude(유료, 빠르고 문장이 자연스러움): '), h('a', { href: 'https://console.anthropic.com/settings/keys', target: '_blank', rel: 'noopener' }, 'Claude Console'), '에 가입 → [Billing]에서 크레딧 충전 → [API Keys]에서 키 만들기.'),
+        h('span', {}, h('strong', {}, 'Gemini(무료 사용량 있음): '), h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Google AI Studio'), '에서 키 만들기.'),
+        'Apps Script 왼쪽 [프로젝트 설정(⚙️)] → 아래 [스크립트 속성] → [속성 추가]: 이름 ANTHROPIC_API_KEY(Claude) 또는 GEMINI_API_KEY(Gemini), 값은 내 키 → 저장.',
+        '둘 다 넣었다면 아주 나이스 [설정 → AI]에서 어느 쪽을 쓸지 골라요. (「자동」이면 Claude)'),
+      h('p.small.muted', {}, '키는 내 개인 스크립트에만 있고 브라우저로 나가지 않아요. AI에는 문장 내용만 보내요. Gemini 무료 사용량으로 쓰면 Google이 내용을 서비스 개선에 쓸 수 있어요.')),
 
     step(5, '개인 스크립트 배포하기',
       ol('Apps Script 오른쪽 위 [배포 → 새 배포].',

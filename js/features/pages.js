@@ -96,6 +96,10 @@ export function renderSettings({ store, session }) {
     banTa.value = formatPairs(DEFAULT_SETTINGS.lintBanned, ' | ');
   };
 
+  const modelHint = (p) => p === 'gemini' ? '비워 두면 자동 (gemini-flash-latest)' : p === 'claude' ? '비워 두면 claude-opus-5-5' : '비워 두면 자동';
+  const modelInput = h('input.input', { value: getSetting(store, 'aiModel') || '', placeholder: modelHint(getSetting(store, 'aiProvider') || 'auto'), 'aria-label': 'AI 모델 이름',
+    onchange: (e) => setSetting(store, 'aiModel', e.target.value.trim()) });
+
   return h('div', {},
     pageHead('설정', '내 작업 환경을 맞춰요.'),
     h('div.grid-2', {},
@@ -118,11 +122,15 @@ export function renderSettings({ store, session }) {
         h('div.grid-2', {}, ruleInput('multi', '한글 등 한 글자'), ruleInput('ascii', '영문·숫자·빈칸'), ruleInput('newline', '줄바꿈')),
         ruleSample),
       h('section.card', { 'aria-labelledby': 'st-ai' },
-        h('h3.card-title', { id: 'st-ai' }, h('span.hand', {}, 'AI (Gemini)')),
-        h('p.muted.small', {}, 'API 키는 개인 스크립트의 스크립트 속성(GEMINI_API_KEY)에만 넣어요. 브라우저에는 저장하지 않아요.'),
-        h('label.field', {}, h('span.field-label', {}, '모델 이름 (비우면 개인 스크립트 기본값)'),
-          h('input.input', { value: getSetting(store, 'aiModel') || '', placeholder: '비워 두면 자동 (gemini-flash-latest)', 'aria-label': 'AI 모델 이름',
-            onchange: (e) => setSetting(store, 'aiModel', e.target.value.trim()) })),
+        h('h3.card-title', { id: 'st-ai' }, h('span.hand', {}, 'AI')),
+        h('p.muted.small', {}, 'API 키는 개인 스크립트의 스크립트 속성(Claude: ANTHROPIC_API_KEY, Gemini: GEMINI_API_KEY)에만 넣어요. 브라우저에는 저장하지 않아요.'),
+        h('label.field', {}, h('span.field-label', {}, '어느 AI를 쓸까요?'),
+          h('select.input', { 'aria-label': 'AI 종류',
+            onchange: (e) => { setSetting(store, 'aiProvider', e.target.value); setSetting(store, 'aiModel', ''); modelInput.value = ''; modelInput.placeholder = modelHint(e.target.value); } },
+            [['auto', '자동 (Claude 키가 있으면 Claude, 없으면 Gemini)'], ['claude', 'Claude (Anthropic)'], ['gemini', 'Gemini (Google)']]
+              .map(([v, t]) => h('option', { value: v, selected: (getSetting(store, 'aiProvider') || 'auto') === v }, t)))),
+        h('label.field', {}, h('span.field-label', {}, '모델 이름 (비우면 기본값)'), modelInput),
+        h('p.muted.small', {}, 'Claude 기본: claude-opus-5-5 · 더 빠르고 싸게: claude-haiku-5-5 · 중간: claude-sonnet-5-5'),
         h('label.row.small', {}, h('input', { type: 'checkbox', checked: !getSetting(store, 'aiNoticeSeen'), onchange: (e) => setSetting(store, 'aiNoticeSeen', !e.target.checked) }), ' AI를 쓰기 전 개인정보 안내 다시 보기')),
       h('section.card', { 'aria-labelledby': 'st-lint', style: { gridColumn: '1 / -1' } },
         h('h3.card-title', { id: 'st-lint' }, h('span.hand', {}, '자동 검사')),

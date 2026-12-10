@@ -10,7 +10,10 @@
  *   3) [배포] → [새 배포] → 유형: 웹 앱, 실행: 나, 액세스 권한: 모든 사용자 → 배포 → 웹 앱 주소 복사
  *   4) 아주 나이스 [설정 → 계정과 연결]에 웹 앱 주소와 연결 키를 넣기
  *
- * AI(Gemini)를 쓰려면: [프로젝트 설정(톱니)] → [스크립트 속성] → GEMINI_API_KEY 에 내 키를 넣는다.
+ * AI를 쓰려면: [프로젝트 설정(톱니)] → [스크립트 속성]에 둘 중 하나(또는 둘 다)를 넣는다.
+ *   - Claude: ANTHROPIC_API_KEY  (유료, console.anthropic.com 에서 발급)
+ *   - Gemini: GEMINI_API_KEY     (무료 사용량 있음, aistudio.google.com 에서 발급)
+ *   둘 다 있으면 아주 나이스 [설정 → AI]에서 고른 쪽을 쓴다. (「자동」이면 Claude 먼저)
  * 키는 이 스크립트 안에만 있고 브라우저로 나가지 않는다.
  *
  * 연결 키를 바꾸고 싶으면 newLinkKey 함수를 실행하고, 아주 나이스 설정에서 새 키를 넣는다.
@@ -27,6 +30,8 @@ var TABLES = [
 var GLOBAL_TABLES = ['settings', 'my_library'];
 var HEADERS = ['id', 'year', 'updatedAt', 'json'];
 var DEFAULT_MODEL = 'gemini-flash-latest'; // 항상 최신 Flash 를 가리키는 이름
+var CLAUDE_DEFAULT_MODEL = 'claude-opus-5-5';
+var ANTHROPIC_VERSION = '2026-10-21';
 var MAX_FAILS = 10;
 
 /* ======================= 편집기에서 실행하는 함수 ======================= */
@@ -77,7 +82,9 @@ function doPost(e) {
 
 var ACTIONS = {
   ping: function () {
-    return { app: 'ajunice-personal', schemaVersion: storedVersion_(), aiReady: !!PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY'), features: ['custom'] };
+    var p = PropertiesService.getScriptProperties();
+    var ai = { gemini: !!p.getProperty('GEMINI_API_KEY'), claude: !!p.getProperty('ANTHROPIC_API_KEY') };
+    return { app: 'ajunice-personal', schemaVersion: storedVersion_(), aiReady: ai.gemini || ai.claude, aiProviders: ai, features: ['custom', 'claude'] };
   },
 
   loadYear: function (b) {
@@ -154,53 +161,111 @@ var ACTIONS = {
     return { ok: true };
   },
 
-  /* ---------- AI (Gemini) ----------
+  /* ---------- AI (Claude 또는 Gemini) ----------
    * 브라우저는 문장 내용만 보낸다. 학년·반·번호·학교 정보는 오지 않는다.
-   * task: polish(다듬기) | spell(맞춤법) | draft(행발 초안)
+   * task: custom(사이트가 만든 지시문) | polish | spell | draft | variant
+   * provider: auto | claude | gemini
    */
   ai: function (b) {
-    var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-    if (!key) throw userError_('개인 스크립트에 Gemini API 키가 없어요. 스크립트 속성 GEMINI_API_KEY 에 키를 넣어 주세요.', 'NO_KEY');
-    var model = String(b.model || PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || DEFAULT_MODEL).replace(/[^A-Za-z0-9._-]/g, '');
+    var p = PropertiesService.getScriptProperties();
+    var keys = { claude: p.getProperty('ANTHROPIC_API_KEY'), gemini: p.getProperty('GEMINI_API_KEY') };
+    var want = b.provider === 'claude' || b.provider === 'gemini' ? b.provider : 'auto';
+    var provider = want !== 'auto' ? want : (keys.claude ? 'claude' : 'gemini');
+    if (!keys[provider]) {
+      throw userError_(provider === 'claude'
+        ? '개인 스크립트에 Claude API 키가 없어요. 스크립트 속성 ANTHROPIC_API_KEY 에 키를 넣어 주세요.'
+        : want === 'gemini' ? '개인 스크립트에 Gemini API 키가 없어요. 스크립트 속성 GEMINI_API_KEY 에 키를 넣어 주세요.'
+        : '개인 스크립트에 AI 키가 없어요. 스크립트 속성 ANTHROPIC_API_KEY(Claude) 또는 GEMINI_API_KEY(Gemini)에 키를 넣어 주세요.', 'NO_KEY');
+    }
     // custom: 지시문은 아주 나이스 사이트가 만든다 (사이트만 고치면 모두에게 바로 적용).
     // 사이트가 보내는 것은 문장 내용과 활동 이름뿐, 학생 정보는 없다.
     var prompt = b.task === 'custom' && b.prompt ? String(b.prompt).slice(0, 12000) : buildPrompt_(b);
-    var send = function (m) {
-      return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-        method: 'post',
-        contentType: 'application/json',
-        headers: { 'x-goog-api-key': key },
-        muteHttpExceptions: true,
-        payload: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: b.json
-            ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
-            : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) },
-        }),
-      });
-    };
-    var res = send(model);
-    // 모델이 없어졌으면(구글이 이름을 바꿈) 내 키로 쓸 수 있는 최신 Flash 모델을 찾아 다시 시도하고 기억해 둔다
-    if (res.getResponseCode() === 404) {
-      var found = pickModel_(key);
-      if (found && found !== model) {
-        model = found;
-        PropertiesService.getScriptProperties().setProperty('GEMINI_MODEL', found);
-        res = send(model);
-      }
-    }
-    var code = res.getResponseCode();
-    if (code === 429) throw userError_('AI 사용량 한도에 걸렸어요. 잠시 뒤(또는 내일) 다시 해 주세요.', 'QUOTA');
-    if (code === 404) throw userError_('AI 모델 이름(' + model + ')을 찾지 못했어요. 설정 → AI 의 모델 이름을 비우거나 gemini-flash-latest 로 바꿔 주세요.', 'BAD_MODEL');
-    if (code === 400 || code === 403) throw userError_('AI 키가 맞지 않거나 쓸 수 없어요. (응답 ' + code + ')', 'BAD_KEY');
-    if (code >= 300) throw userError_('AI 응답 오류 (' + code + '). 잠시 뒤 다시 해 주세요.', 'AI_ERROR');
-    var data = JSON.parse(res.getContentText());
-    var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-    var text = parts.map(function (p) { return p.text || ''; }).join('').trim();
-    if (!text) throw userError_('AI가 답을 주지 않았어요. 문장을 조금 바꿔 다시 해 주세요.', 'AI_EMPTY');
-    return { text: text.replace(/^```[a-z]*\n?|```$/g, '').trim(), model: model };
+    // 모델 이름이 다른 회사 것이면 무시하고 기본값을 쓴다
+    var model = String(b.model || '').replace(/[^A-Za-z0-9._-]/g, '');
+    if (model && (provider === 'claude') !== /^claude/.test(model)) model = '';
+    var r = provider === 'claude' ? claude_(keys.claude, model, prompt, b) : gemini_(keys.gemini, model, prompt, b);
+    if (!r.text) throw userError_('AI가 답을 주지 않았어요. 문장을 조금 바꿔 다시 해 주세요.', 'AI_EMPTY');
+    r.text = r.text.replace(/^```[a-z]*\n?|```$/g, '').trim();
+    r.provider = provider;
+    return r;
   },
 };
+
+/** Claude (Anthropic Messages API) */
+function claude_(key, model, prompt, b) {
+  model = model || PropertiesService.getScriptProperties().getProperty('CLAUDE_MODEL') || CLAUDE_DEFAULT_MODEL;
+  var body = {
+    model: model,
+    max_tokens: 8000,
+    // 짧은 문장 다듬기라 깊게 생각할 필요가 없다: 낮은 노력 = 빠른 응답
+    output_config: { effort: b.json ? 'medium' : 'low' },
+    system: '너는 한국 중·고등학교 학교생활기록부 문장을 다루는 도우미다. 요청한 결과만 출력한다.' +
+      (b.json ? ' 출력은 JSON 하나뿐이며 코드 블록이나 설명을 붙이지 않는다.' : ''),
+    messages: [{ role: 'user', content: prompt }],
+  };
+  var headers = { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION };
+  // 안전 분류기가 거절하면 서버가 다른 모델로 이어서 답하게 한다 (Opus·Sonnet·Fable 만 지원)
+  if (/^claude-(opus|sonnet|fable)/.test(model)) {
+    body.fallbacks = 'default';
+    headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+  }
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json', headers: headers,
+    muteHttpExceptions: true, payload: JSON.stringify(body),
+  });
+  var code = res.getResponseCode();
+  var data = {};
+  try { data = JSON.parse(res.getContentText()); } catch (e) {}
+  var msg = (data.error && data.error.message) || '';
+  if (code === 401) throw userError_('Claude API 키가 맞지 않아요. 스크립트 속성 ANTHROPIC_API_KEY 를 확인해 주세요.', 'BAD_KEY');
+  if (code === 403) throw userError_('이 Claude API 키로는 쓸 수 없어요. (' + msg + ')', 'BAD_KEY');
+  if (code === 404) throw userError_('Claude 모델 이름(' + model + ')을 찾지 못했어요. 설정 → AI 의 모델 이름을 비워 주세요.', 'BAD_MODEL');
+  if (code === 429) throw userError_('Claude 사용량 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.', 'QUOTA');
+  if (code === 529 || code === 503) throw userError_('Claude가 지금 붐벼요. 잠시 뒤 다시 해 주세요.', 'AI_BUSY');
+  if (code === 400 && /credit|balance|billing/i.test(msg)) throw userError_('Claude 계정의 크레딧이 부족해요. console.anthropic.com 의 Billing 에서 충전해 주세요.', 'QUOTA');
+  if (code >= 300) throw userError_('Claude 응답 오류 (' + code + ') ' + msg, 'AI_ERROR');
+  if (data.stop_reason === 'refusal') throw userError_('AI가 이 문장은 처리할 수 없다고 했어요. 표현을 바꿔 다시 해 주세요.', 'AI_EMPTY');
+  var text = (data.content || []).filter(function (c) { return c.type === 'text'; })
+    .map(function (c) { return c.text; }).join('').trim();
+  return { text: text, model: data.model || model };
+}
+
+/** Gemini */
+function gemini_(key, model, prompt, b) {
+  model = model || PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  var send = function (m) {
+    return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': key },
+      muteHttpExceptions: true,
+      payload: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: b.json
+          ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
+          : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) },
+      }),
+    });
+  };
+  var res = send(model);
+  // 모델이 없어졌으면(구글이 이름을 바꿈) 내 키로 쓸 수 있는 최신 Flash 모델을 찾아 다시 시도하고 기억해 둔다
+  if (res.getResponseCode() === 404) {
+    var found = pickModel_(key);
+    if (found && found !== model) {
+      model = found;
+      PropertiesService.getScriptProperties().setProperty('GEMINI_MODEL', found);
+      res = send(model);
+    }
+  }
+  var code = res.getResponseCode();
+  if (code === 429) throw userError_('AI 사용량 한도에 걸렸어요. 잠시 뒤(또는 내일) 다시 해 주세요.', 'QUOTA');
+  if (code === 404) throw userError_('AI 모델 이름(' + model + ')을 찾지 못했어요. 설정 → AI 의 모델 이름을 비우거나 gemini-flash-latest 로 바꿔 주세요.', 'BAD_MODEL');
+  if (code === 400 || code === 403) throw userError_('AI 키가 맞지 않거나 쓸 수 없어요. (응답 ' + code + ')', 'BAD_KEY');
+  if (code >= 300) throw userError_('AI 응답 오류 (' + code + '). 잠시 뒤 다시 해 주세요.', 'AI_ERROR');
+  var data = JSON.parse(res.getContentText());
+  var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+  return { text: parts.map(function (p) { return p.text || ''; }).join('').trim(), model: model };
+}
 
 /** 내 키로 쓸 수 있는 generateContent 모델 중 최신 Flash 를 고른다 */
 function pickModel_(key) {

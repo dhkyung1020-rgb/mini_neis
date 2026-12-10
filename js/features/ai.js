@@ -1,4 +1,4 @@
-// AI(Gemini) 도우미: 개인 스크립트를 거쳐서만 부른다. 키는 브라우저에 없다.
+// AI(Claude·Gemini) 도우미: 개인 스크립트를 거쳐서만 부른다. 키는 브라우저에 없다.
 // 보내는 것은 문장 내용뿐 (학년·반·번호·학교 정보 없음).
 import { h } from '../ui/dom.js';
 import { openDialog } from '../ui/modal.js';
@@ -16,10 +16,11 @@ export async function ensureAiNotice(store) {
   const ok = await openDialog({
     title: 'AI를 쓰기 전에 알아 두세요',
     body: h('div.stack.small', {},
-      h('p', {}, 'AI 기능은 내 개인 스크립트가 Google Gemini에 문장을 보내 처리해요.'),
+      h('p', {}, 'AI 기능은 내 개인 스크립트가 Claude(Anthropic) 또는 Gemini(Google)에 문장을 보내 처리해요.'),
       h('ul', {},
         h('li', {}, '보내는 것은 문장 내용뿐이에요. 학년·반·번호·학교 정보는 보내지 않아요.'),
         h('li', {}, h('strong', {}, 'Gemini 무료 사용량'), '으로 쓰면 Google이 보낸 내용을 서비스 개선에 쓸 수 있어요.'),
+        h('li', {}, h('strong', {}, 'Claude API'), '는 유료이고, 보낸 내용을 모델 학습에 쓰지 않아요.'),
         h('li', {}, '문장에 학생 이름이나 알아볼 수 있는 정보를 넣지 마세요.'),
         h('li', {}, 'AI 결과는 꼭 읽어 보고 바뀐 부분을 하나씩 골라 받아들이세요.'))),
     actions: [{ label: '취소', value: false }, { label: '알겠어요', value: true, primary: true }],
@@ -31,7 +32,8 @@ export async function ensureAiNotice(store) {
 /** AI 호출. 실패하면 알림만 띄우고 null */
 export async function callAi(store, task, payload) {
   if (!await ensureAiNotice(store)) return null;
-  const model = (getSetting(store, 'aiModel') || '').trim();
+  const model = (getSetting(store, 'aiModel') || '').trim() || undefined;
+  const provider = getSetting(store, 'aiProvider') || 'auto';
   try {
     const adapter = store.adapter;
     // 「아직 옛 코드」로 확인된 경우엔 매번 다시 확인 (그사이 새 버전으로 배포했을 수 있음)
@@ -41,9 +43,9 @@ export async function callAi(store, task, payload) {
     }
     let r;
     if (support.get(adapter)) {
-      r = await adapter.ai('custom', { prompt: buildPrompt(task, payload), json: !!payload.json, model: model || undefined });
+      r = await adapter.ai('custom', { prompt: buildPrompt(task, payload), json: !!payload.json, model, provider });
     } else if (LEGACY_TASKS.includes(task) || !adapter.ping) {
-      r = await adapter.ai(task, { ...payload, model: model || undefined });
+      r = await adapter.ai(task, { ...payload, model, provider });
     } else {
       toast('지금 연결된 개인 스크립트가 예전 코드예요. 설정 → 계정과 연결 → 「연결 상태 확인」으로 어떤 주소에 연결됐는지 확인해 주세요.', 'warn', 10000);
       return null;

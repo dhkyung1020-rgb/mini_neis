@@ -36,7 +36,10 @@ export function accountCard(session, store = null) {
         line(true, '연결됨:', shortUrl),
         line(r.app === 'ajunice-personal', '스크립트 종류:', r.app === 'ajunice-personal' ? '개인 스크립트' : String(r.app)),
         line(isNew, '코드 버전:', isNew ? '최신 (AI 문장 만들기 가능)' : '예전 코드예요. 코드를 붙여넣고 저장한 뒤 [배포 관리 → ✏️ → 새 버전]으로 배포해야 해요.'),
-        line(!!r.aiReady, 'Gemini 키:', r.aiReady ? '있음' : '없음 (개인 스크립트의 스크립트 속성에 GEMINI_API_KEY)')));
+        r.aiProviders
+          ? [line(r.aiProviders.claude, 'Claude 키:', r.aiProviders.claude ? '있음' : '없음 (스크립트 속성 ANTHROPIC_API_KEY)'),
+             line(r.aiProviders.gemini, 'Gemini 키:', r.aiProviders.gemini ? '있음' : '없음 (스크립트 속성 GEMINI_API_KEY)')]
+          : line(!!r.aiReady, 'Gemini 키:', r.aiReady ? '있음' : '없음 (개인 스크립트의 스크립트 속성에 GEMINI_API_KEY) · Claude를 쓰려면 개인 스크립트 코드를 새로 붙여넣어야 해요')));
     } catch (err) {
       diagBox.replaceChildren(h('ul.diag-list.small', {}, line(false, `연결 안 됨 (${shortUrl}):`, err.message)));
     } finally { btn.disabled = false; }
