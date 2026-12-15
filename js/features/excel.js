@@ -17,21 +17,43 @@ async function loadXlsx() {
 const norm = (v) => String(v ?? '').replace(/\s+/g, '');
 const TEXT_HEAD = /특기사항|종합의견|세부능력|활동내용|내용|기재/;
 
-/** 머리글 줄과 열 위치 찾기 */
+/** 머리글 줄과 열 위치 찾기
+ *  번호 열은 「번호」 하나이거나, NEIS 양식처럼 「반/번호」(값 "1/12") 한 칸일 수 있다.
+ *  「학생개인번호」·성명 같은 칸은 쓰지도 읽지도 않는다. */
 export function findLayout(rows) {
   for (let r = 0; r < Math.min(rows.length, 30); r++) {
     const row = rows[r].map(norm);
-    const numCol = row.findIndex((c) => c === '번호' || c === '번' || /^학생번호$|^번호$/.test(c));
-    if (numCol < 0) continue;
-    let textCol = row.findIndex((c, i) => i !== numCol && TEXT_HEAD.test(c) && !/바이트|글자/.test(c));
+    const numCol = row.findIndex((c) => c === '번호' || c === '번' || c === '학생번호' || c === '출석번호');
+    const comboCol = row.findIndex((c) => /^반[\/·.\-]?번호?$/.test(c) || c === '학급/번호');
+    if (numCol < 0 && comboCol < 0) continue;
+    const used = numCol >= 0 ? numCol : comboCol;
+    const textCol = row.findIndex((c, i) => i !== used && TEXT_HEAD.test(c) && !/바이트|글자/.test(c));
     if (textCol < 0) continue;
     return {
-      headerRow: r, numCol, textCol,
+      headerRow: r, textCol,
+      numCol: numCol >= 0 ? numCol : -1,
+      comboCol: numCol >= 0 ? -1 : comboCol,
       gradeCol: row.findIndex((c) => c === '학년'),
       classCol: row.findIndex((c) => c === '반' || c === '학급'),
     };
   }
   return null;
+}
+
+/** 한 줄에서 학년·반·번호 읽기 (번호가 없으면 null) */
+function rowPos(row, layout, context) {
+  let num; let classNo;
+  if (layout.comboCol >= 0) {
+    const m = String(row[layout.comboCol] ?? '').match(/(\d+)\D+(\d+)/);
+    if (!m) return null;
+    classNo = Number(m[1]); num = Number(m[2]);
+  } else {
+    num = toNum(row[layout.numCol]);
+    classNo = layout.classCol >= 0 ? toNum(row[layout.classCol]) : context.classNo;
+  }
+  if (!Number.isFinite(num)) return null;
+  const grade = layout.gradeCol >= 0 ? toNum(row[layout.gradeCol]) : context.grade;
+  return { grade, classNo, num };
 }
 
 /** 파일 내려받기 (파일 이름이 확실히 붙도록 직접) */
@@ -56,7 +78,7 @@ async function readBook(file) {
     const layout = findLayout(rows);
     if (layout) return { X, wb, ws, rows, layout, sheetName: name };
   }
-  throw new Error('「번호」와 「내용(특기사항·종합의견)」 머리글이 있는 시트를 찾지 못했어요.');
+  throw new Error('「번호」(또는 「반/번호」)와 「내용(특기사항·종합의견)」 머리글이 있는 시트를 찾지 못했어요.');
 }
 
 /** 양식 파일에 records 내용을 채워 새 파일로 내려받기 */
@@ -66,11 +88,9 @@ export async function fillTemplate(file, records, context = {}) {
   let filled = 0;
   let missing = 0;
   for (let r = layout.headerRow + 1; r < rows.length; r++) {
-    const num = toNum(rows[r][layout.numCol]);
-    if (!Number.isFinite(num)) continue;
-    const g = layout.gradeCol >= 0 ? toNum(rows[r][layout.gradeCol]) : context.grade;
-    const c = layout.classCol >= 0 ? toNum(rows[r][layout.classCol]) : context.classNo;
-    const text = map.get(keyOf(g, c, num));
+    const pos = rowPos(rows[r], layout, context);
+    if (!pos) continue;
+    const text = map.get(keyOf(pos.grade, pos.classNo, pos.num));
     if (text == null) { missing++; continue; }
     const addr = X.utils.encode_cell({ r, c: layout.textCol });
     ws[addr] = { ...(ws[addr] || {}), t: 's', v: text, w: undefined, h: undefined, r: undefined };
@@ -86,14 +106,9 @@ export async function readRecords(file, context = {}) {
   const { rows, layout } = await readBook(file);
   const out = [];
   for (let r = layout.headerRow + 1; r < rows.length; r++) {
-    const num = toNum(rows[r][layout.numCol]);
-    if (!Number.isFinite(num)) continue;
-    const text = String(rows[r][layout.textCol] ?? '').trim();
-    out.push({
-      grade: layout.gradeCol >= 0 ? toNum(rows[r][layout.gradeCol]) : context.grade,
-      classNo: layout.classCol >= 0 ? toNum(rows[r][layout.classCol]) : context.classNo,
-      num, text,
-    });
+    const pos = rowPos(rows[r], layout, context);
+    if (!pos) continue;
+    out.push({ ...pos, text: String(rows[r][layout.textCol] ?? '').trim() });
   }
   return out;
 }
@@ -149,7 +164,7 @@ export function openExcelDialog({ title, records, context = {}, fileBase, label 
     body: h('div.stack', {},
       h('div.excel-option', {},
         h('div', {}, h('strong', {}, '① NEIS 양식에 채우기'),
-          h('p.small.muted', {}, 'NEIS에서 내려받은 업로드 양식을 고르면, 「번호」(학년·반 열이 있으면 함께)를 맞춰 내용 칸만 채운 새 파일을 만들어요. 나머지 칸과 구조는 그대로예요.')),
+          h('p.small.muted', {}, 'NEIS에서 내려받은 업로드 양식을 고르면, 「학년」「반/번호」(또는 「번호」)를 맞춰 내용 칸만 채운 새 파일을 만들어요. 나머지 칸과 구조는 그대로예요.')),
         h('button.btn.btn-primary', { type: 'button', onclick: fillBtn }, '양식 파일 고르기')),
       h('div.excel-option', {},
         h('div', {}, h('strong', {}, '② 새 엑셀로 내보내기'), h('p.small.muted', {}, '학년·반·번호·내용을 표로 내려받아요.')),
