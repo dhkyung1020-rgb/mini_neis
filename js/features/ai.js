@@ -7,6 +7,7 @@ import { getSetting, setSetting } from '../core/settings.js';
 import { diffWords, applyChoices } from '../core/diff.js';
 import { buildPrompt } from '../core/prompts.js';
 
+const isBusy = (e) => e.code === 'AI_BUSY' || (e.code === 'AI_ERROR' && /\((500|502|503|504|529)\)/.test(e.message || ''));
 const LEGACY_TASKS = ['polish', 'spell', 'draft', 'variant'];
 const support = new WeakMap(); // 저장소 → 개인 스크립트가 사이트 지시문(custom)을 받는지
 
@@ -41,18 +42,28 @@ export async function callAi(store, task, payload) {
       try { support.set(adapter, ((await adapter.ping()).features || []).includes('custom')); }
       catch { support.set(adapter, false); }
     }
-    let r;
+    let send;
     if (support.get(adapter)) {
-      r = await adapter.ai('custom', { prompt: buildPrompt(task, payload), json: !!payload.json, model, provider });
+      send = () => adapter.ai('custom', { prompt: buildPrompt(task, payload), json: !!payload.json, model, provider });
     } else if (LEGACY_TASKS.includes(task) || !adapter.ping) {
-      r = await adapter.ai(task, { ...payload, model, provider });
+      send = () => adapter.ai(task, { ...payload, model, provider });
     } else {
       toast('지금 연결된 개인 스크립트가 예전 코드예요. 설정 → 계정과 연결 → 「연결 상태 확인」으로 어떤 주소에 연결됐는지 확인해 주세요.', 'warn', 10000);
       return null;
     }
+    // AI 회사 서버가 붐빌 때(500·503·529)는 잠깐 기다렸다가 두 번까지 다시 시도
+    let r;
+    for (let i = 0; ; i++) {
+      try { r = await send(); break; }
+      catch (e) {
+        if (i >= 2 || !isBusy(e)) throw e;
+        toast(`AI 서버가 붐벼서 다시 시도하는 중이에요… (${i + 1}/2)`, 'warn', 3000);
+        await new Promise((res) => setTimeout(res, i ? 6000 : 3000));
+      }
+    }
     return r.text;
   } catch (e) {
-    toast(e.message || 'AI를 부르지 못했어요.', e.code === 'QUOTA' ? 'warn' : 'error', 7000);
+    toast(isBusy(e) ? 'AI 서버(Google)가 지금 너무 붐벼요. 1~2분 뒤 다시 해 주세요.' : (e.message || 'AI를 부르지 못했어요.'), e.code === 'QUOTA' || isBusy(e) ? 'warn' : 'error', 7000);
     return null;
   }
 }

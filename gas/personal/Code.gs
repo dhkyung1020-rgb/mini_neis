@@ -257,7 +257,17 @@ function gemini_(key, model, prompt, b) {
       res = send(model);
     }
   }
+  // 구글 서버가 붐비면(500·503) 잠깐 쉬고 다시, 그래도 안 되면 가벼운 Flash-Lite 모델로
+  for (var i = 0; i < 2 && /^(500|503)$/.test(String(res.getResponseCode())); i++) {
+    Utilities.sleep(2000 * (i + 1));
+    res = send(model);
+  }
+  if (/^(500|503)$/.test(String(res.getResponseCode())) && model !== 'gemini-flash-lite-latest') {
+    var lite = send('gemini-flash-lite-latest');
+    if (lite.getResponseCode() === 200) { res = lite; model = 'gemini-flash-lite-latest'; }
+  }
   var code = res.getResponseCode();
+  if (code === 500 || code === 503) throw userError_('AI 서버(Google)가 지금 너무 붐벼요. 1~2분 뒤 다시 해 주세요.', 'AI_BUSY');
   if (code === 429) throw userError_('AI 사용량 한도에 걸렸어요. 잠시 뒤(또는 내일) 다시 해 주세요.', 'QUOTA');
   if (code === 404) throw userError_('AI 모델 이름(' + model + ')을 찾지 못했어요. 설정 → AI 의 모델 이름을 비우거나 gemini-flash-latest 로 바꿔 주세요.', 'BAD_MODEL');
   if (code === 400 || code === 403) throw userError_('AI 키가 맞지 않거나 쓸 수 없어요. (응답 ' + code + ')', 'BAD_KEY');
