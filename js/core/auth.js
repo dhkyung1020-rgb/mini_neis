@@ -26,7 +26,17 @@ export function validateCredentials(userId, password) {
 }
 
 /* ---------- 주소록과 통신 ---------- */
-const call = (action, payload) => postJSON(ADDRESSBOOK_URL, { action, ...payload });
+// 주소록 주소가 개인 스크립트 코드로 답하면(관리자가 주소록 프로젝트에 개인 스크립트 코드를 붙여넣은 경우) 알아보기 쉽게 알린다
+const PERSONAL_CODES = new Set(['NOT_READY', 'LOCKED', 'BAD_ACTION']);
+const call = async (action, payload) => {
+  try { return await postJSON(ADDRESSBOOK_URL, { action, ...payload }); }
+  catch (e) {
+    if (e instanceof ApiError && (PERSONAL_CODES.has(e.code) || /연결 키|setup 함수/.test(e.message))) {
+      throw new ApiError('주소록 스크립트에 개인 스크립트 코드가 들어가 있어요. 관리자가 주소록 Apps Script에 주소록 코드(gas/addressbook/Code.gs)를 다시 붙여넣고 새 버전으로 배포해야 해요.', { code: 'WRONG_SCRIPT' });
+    }
+    throw e;
+  }
+};
 
 export async function signup({ userId, password, scriptUrl = '', linkKey = '' }) {
   const bad = validateCredentials(userId, password);
