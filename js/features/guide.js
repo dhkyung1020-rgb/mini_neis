@@ -50,6 +50,7 @@ export function renderGuide() {
         '아래 실행 로그에 나온 「연결 키」를 복사해 둬요. (다시 보려면 showLinkKey 실행)')),
 
     step(4, '(선택) AI 쓰기: Claude 또는 Gemini API 키 넣기',
+      h('p.note.small', {}, '관리자가 「공용 AI」를 켜 두었다면 이 단계는 건너뛰어도 돼요. 로그인만 하면 AI를 쓸 수 있어요.'),
       ol(h('span', {}, h('strong', {}, 'Claude(유료, 빠르고 문장이 자연스러움): '), h('a', { href: 'https://console.anthropic.com/settings/keys', target: '_blank', rel: 'noopener' }, 'Claude Console'), '에 가입 → [Billing]에서 크레딧 충전 → [API Keys]에서 키 만들기.'),
         h('span', {}, h('strong', {}, 'Gemini(무료 사용량 있음): '), h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Google AI Studio'), '에서 키 만들기.'),
         'Apps Script 왼쪽 [프로젝트 설정(⚙️)] → 아래 [스크립트 속성] → [속성 추가]: 이름 ANTHROPIC_API_KEY(Claude) 또는 GEMINI_API_KEY(Gemini), 값은 내 키 → 저장.',

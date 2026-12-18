@@ -6,6 +6,14 @@
  *             ② 공용 문장 보관함(양식 문장만. 학생 정보 없음)
  * 학생 기록은 절대 저장하지 않는다.
  *
+ * (선택) 공용 AI: 관리자의 Claude API 키로 로그인한 선생님 모두가 AI를 쓴다.
+ *   [프로젝트 설정 → 스크립트 속성]
+ *     ANTHROPIC_API_KEY  관리자의 Claude API 키 (필수, 브라우저로 나가지 않음)
+ *     AI_DAILY_LIMIT     한 사람이 하루에 쓸 수 있는 횟수 (기본 100)
+ *     AI_MODEL           모델 (기본 claude-sonnet-5-5)
+ *     AI_USERS           (선택) 쉼표로 적은 아이디만 허용. 비우면 가입한 모두
+ *   문장은 Claude에 전달만 하고 여기에 저장하지 않는다. 사용 횟수(아이디별 숫자)만 오늘 날짜로 센다.
+ *
  * 처음 한 번: 편집기에서 setup 함수를 실행 → 웹 앱으로 배포(실행: 나, 액세스: 모든 사용자)
  * 선생님 비밀번호 초기화: resetPassword 함수 안의 아이디를 고쳐 실행 → 실행 로그에 임시 비밀번호
  */
@@ -18,6 +26,9 @@ var HASH_ROUNDS = 300;
 var TOKEN_HOURS = 6;
 var MAX_FAILS = 5;            // 아이디별 비밀번호 연속 실패 허용 횟수
 var LOCK_SECONDS = 600;       // 넘으면 10분 잠금
+var AI_DEFAULT_MODEL = 'claude-sonnet-5-5';
+var AI_DEFAULT_LIMIT = 100;
+var ANTHROPIC_VERSION = '2026-10-21';
 var MAX_SIGNUPS = 30;         // 10분 동안 새로 만들 수 있는 계정 수 (전체)
 
 /* ======================= 관리자가 편집기에서 실행하는 함수 ======================= */
@@ -50,7 +61,7 @@ function resetPassword() {
 /* ======================= 웹 앱 ======================= */
 
 function doGet() {
-  return json_({ ok: true, data: { app: 'ajunice-addressbook' } });
+  return json_({ ok: true, data: { app: 'ajunice-addressbook', sharedAi: !!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') } });
 }
 
 function doPost(e) {
@@ -183,9 +194,95 @@ var ACTIONS = {
     } finally { lock.releaseLock(); }
     return true;
   },
+
+  /* ---------- 공용 AI (관리자의 Claude 키) ----------
+   * 사이트는 문장 내용과 지시문만 보낸다. 학년·반·번호·학교 정보는 오지 않는다. 아무것도 저장하지 않는다.
+   */
+  ai: function (b) {
+    var userId = verifyToken_(b.token);
+    var p = PropertiesService.getScriptProperties();
+    var key = p.getProperty('ANTHROPIC_API_KEY');
+    if (!key) throw userError_('공용 AI가 꺼져 있어요.', 'NO_SHARED_AI');
+    var allow = String(p.getProperty('AI_USERS') || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(String);
+    if (allow.length && allow.indexOf(String(userId).toLowerCase()) < 0) throw userError_('공용 AI를 쓸 수 있는 아이디가 아니에요. 관리자에게 물어보세요.', 'NO_SHARED_AI');
+    var prompt = String(b.prompt || '').slice(0, 12000);
+    if (!prompt) throw userError_('보낼 내용이 없어요.', 'INVALID');
+    var limit = Number(p.getProperty('AI_DAILY_LIMIT')) || AI_DEFAULT_LIMIT;
+    countAiUse_(userId, limit, false); // 한도만 먼저 확인
+    var model = String(p.getProperty('AI_MODEL') || AI_DEFAULT_MODEL).replace(/[^A-Za-z0-9._-]/g, '');
+    var r = callClaude_(key, model, prompt, !!b.json);
+    r.usedToday = countAiUse_(userId, limit, true); // 성공한 것만 센다
+    r.dailyLimit = limit;
+    return r;
+  },
 };
 
 /* ======================= 도우미 ======================= */
+
+/** 오늘 이 아이디가 쓴 횟수: add 가 false 면 한도만 확인, true 면 하나 올린다. (숫자만 저장) */
+function countAiUse_(userId, limit, add) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw userError_('지금 요청이 많아요. 잠시 뒤 다시 해 주세요.', 'AI_BUSY');
+  try {
+    var p = PropertiesService.getScriptProperties();
+    var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+    var usage = {};
+    try { usage = JSON.parse(p.getProperty('AI_USAGE') || '{}'); } catch (e) {}
+    if (usage.date !== today) usage = { date: today, counts: {} };
+    var id = String(userId).toLowerCase();
+    var n = Number(usage.counts[id] || 0);
+    if (!add) {
+      if (n >= limit) throw userError_('오늘 AI를 ' + limit + '번 모두 썼어요. 내일 다시 쓸 수 있어요.', 'QUOTA');
+      return n;
+    }
+    usage.counts[id] = n + 1;
+    p.setProperty('AI_USAGE', JSON.stringify(usage));
+    return n + 1;
+  } finally { lock.releaseLock(); }
+}
+
+/** Claude (Anthropic Messages API) */
+function callClaude_(key, model, prompt, json) {
+  var body = {
+    model: model,
+    max_tokens: 8000,
+    // 짧은 생활기록부 문장이라 깊게 생각할 필요가 없다: 낮은 노력 = 빠르고 싼 응답
+    output_config: { effort: json ? 'medium' : 'low' },
+    system: '너는 한국 중·고등학교 학교생활기록부 문장을 다루는 도우미다. 요청한 결과만 출력한다.' +
+      (json ? ' 출력은 JSON 하나뿐이며 코드 블록이나 설명을 붙이지 않는다.' : ''),
+    messages: [{ role: 'user', content: prompt }],
+  };
+  var headers = { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION };
+  // 안전 분류기가 거절하면 서버가 알맞은 다른 모델로 이어서 답하게 한다 (Opus·Sonnet·Fable 만 지원)
+  if (/^claude-(opus|sonnet|fable)/.test(model)) {
+    body.fallbacks = 'default';
+    headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+  }
+  var res;
+  try {
+    res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'post', contentType: 'application/json', headers: headers,
+      muteHttpExceptions: true, payload: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw userError_('AI가 너무 오래 답하지 않아요. 잠시 뒤 다시 해 주세요.', 'AI_SLOW');
+  }
+  var code = res.getResponseCode();
+  var data = {};
+  try { data = JSON.parse(res.getContentText()); } catch (e) {}
+  var msg = (data.error && data.error.message) || '';
+  if (code === 401 || code === 403) { console.error('Claude 키 오류', code, msg); throw userError_('공용 AI 설정에 문제가 있어요. 관리자에게 알려 주세요. (키)', 'AI_ADMIN'); }
+  if (code === 400 && /credit|balance|billing/i.test(msg)) throw userError_('공용 AI 크레딧이 다 떨어졌어요. 관리자에게 알려 주세요.', 'AI_ADMIN');
+  if (code === 404) throw userError_('공용 AI 모델 이름(' + model + ')이 맞지 않아요. 관리자에게 알려 주세요.', 'AI_ADMIN');
+  if (code === 429) throw userError_('AI 요청이 몰렸어요. 잠시 뒤 다시 해 주세요.', 'AI_BUSY');
+  if (code === 500 || code === 503 || code === 529) throw userError_('AI 서버가 지금 붐벼요. 잠시 뒤 다시 해 주세요.', 'AI_BUSY');
+  if (code >= 300) throw userError_('AI 응답 오류 (' + code + ') ' + msg, 'AI_ERROR');
+  if (data.stop_reason === 'refusal') throw userError_('AI가 이 문장은 처리할 수 없다고 했어요. 표현을 바꿔 다시 해 주세요.', 'AI_EMPTY');
+  var text = (data.content || []).filter(function (c) { return c.type === 'text'; })
+    .map(function (c) { return c.text; }).join('').trim().replace(/^```[a-z]*\n?|```$/g, '').trim();
+  if (!text) throw userError_('AI가 답을 주지 않았어요. 문장을 조금 바꿔 다시 해 주세요.', 'AI_EMPTY');
+  return { text: text, model: data.model || model, provider: 'shared' };
+}
 
 function limitSignups_() {
   var cache = CacheService.getScriptCache();

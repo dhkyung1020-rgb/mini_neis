@@ -173,3 +173,14 @@ async function sha256Hex(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/**
+ * 공용 AI: 관리자 주소록 스크립트에 있는 Claude 키로 AI를 부른다. 키는 주소록 스크립트 안에만 있다.
+ * 보내는 것은 사이트가 만든 지시문(문장 내용)뿐. 체험 모드에서는 쓸 수 없다.
+ */
+export async function sharedAi({ prompt, json }) {
+  const s = getSession();
+  if (!s || s.mode !== 'remote' || !s.token) throw new ApiError('공용 AI는 로그인해야 쓸 수 있어요.', { code: 'NO_SHARED_AI' });
+  // 이 호출은 call() 을 거치지 않는다: 예전 주소록(ai 없음)의 BAD_ACTION 을 「잘못된 코드」로 보지 않게
+  return postJSON(ADDRESSBOOK_URL, { action: 'ai', token: s.token, prompt, json }, { retries: 0, timeout: 100000 });
+}

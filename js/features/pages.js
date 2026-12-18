@@ -127,7 +127,7 @@ export function renderSettings({ store, session }) {
         h('label.field', {}, h('span.field-label', {}, '어느 AI를 쓸까요?'),
           h('select.input', { 'aria-label': 'AI 종류',
             onchange: (e) => { setSetting(store, 'aiProvider', e.target.value); setSetting(store, 'aiModel', ''); modelInput.value = ''; modelInput.placeholder = modelHint(e.target.value); } },
-            [['auto', '자동 (Claude 키가 있으면 Claude, 없으면 Gemini)'], ['claude', 'Claude (Anthropic)'], ['gemini', 'Gemini (Google)']]
+            [['auto', '자동 (공용 AI가 있으면 공용, 없으면 내 개인 스크립트)'], ['shared', '공용 AI (관리자 제공 Claude)'], ['claude', '내 개인 스크립트의 Claude'], ['gemini', '내 개인 스크립트의 Gemini']]
               .map(([v, t]) => h('option', { value: v, selected: (getSetting(store, 'aiProvider') || 'auto') === v }, t)))),
         h('label.field', {}, h('span.field-label', {}, '모델 이름 (비우면 기본값)'), modelInput),
         h('p.muted.small', {}, 'Claude 기본: claude-opus-5-5 · 더 빠르고 싸게: claude-haiku-5-5 · 중간: claude-sonnet-5-5'),
