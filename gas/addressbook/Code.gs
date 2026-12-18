@@ -12,6 +12,7 @@
  *     AI_DAILY_LIMIT     한 사람이 하루에 쓸 수 있는 횟수 (기본 100)
  *     AI_MODEL           모델 (기본 claude-sonnet-5-5)
  *     AI_USERS           (선택) 쉼표로 적은 아이디만 허용. 비우면 가입한 모두
+ *   키를 넣은 뒤 편집기에서 testAi 함수를 한 번 실행해 권한을 허용하고 결과를 확인한다.
  *   문장은 Claude에 전달만 하고 여기에 저장하지 않는다. 사용 횟수(아이디별 숫자)만 오늘 날짜로 센다.
  *
  * 처음 한 번: 편집기에서 setup 함수를 실행 → 웹 앱으로 배포(실행: 나, 액세스: 모든 사용자)
@@ -40,6 +41,20 @@ function setup() {
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('TOKEN_SECRET')) props.setProperty('TOKEN_SECRET', Utilities.getUuid() + Utilities.getUuid());
   Logger.log('준비 완료. 이제 [배포] → [새 배포] → 웹 앱(액세스: 모든 사용자)으로 배포하세요.');
+}
+
+/** 공용 AI 점검: 편집기에서 한 번 실행 → 「외부 서비스 연결」 권한을 허용하고, Claude가 답하는지 실행 로그로 확인 */
+function testAi() {
+  var key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
+  if (!key) { Logger.log('❌ 스크립트 속성에 ANTHROPIC_API_KEY 가 없어요.'); return; }
+  var model = String(PropertiesService.getScriptProperties().getProperty('AI_MODEL') || AI_DEFAULT_MODEL);
+  var t = Date.now();
+  try {
+    var r = callClaude_(key, model, '다음 문장의 띄어쓰기만 고쳐라: 학생은 수업에 성실하게 참여 하였음.', false);
+    Logger.log('✅ 공용 AI 정상 (' + r.model + ', ' + Math.round((Date.now() - t) / 1000) + '초): ' + r.text);
+  } catch (e) {
+    Logger.log('❌ ' + (e.userMessage || e.message || e));
+  }
 }
 
 function resetPassword() {
@@ -265,7 +280,13 @@ function callClaude_(key, model, prompt, json) {
       muteHttpExceptions: true, payload: JSON.stringify(body),
     });
   } catch (e) {
-    throw userError_('AI가 너무 오래 답하지 않아요. 잠시 뒤 다시 해 주세요.', 'AI_SLOW');
+    var why = String(e && e.message || e);
+    console.error('Claude 요청 실패', why);
+    if (/permission|권한|authoriz|script\.external_request/i.test(why)) {
+      throw userError_('공용 AI 권한이 아직 허용되지 않았어요. 관리자가 주소록 Apps Script에서 testAi 함수를 한 번 실행해 권한을 허용해야 해요.', 'AI_ADMIN');
+    }
+    if (/timeout|timed out|시간/i.test(why)) throw userError_('AI가 너무 오래 답하지 않아요. 잠시 뒤 다시 해 주세요.', 'AI_SLOW');
+    throw userError_('AI에 연결하지 못했어요: ' + why.slice(0, 120), 'AI_ERROR');
   }
   var code = res.getResponseCode();
   var data = {};
