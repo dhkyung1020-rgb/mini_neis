@@ -84,7 +84,7 @@ var ACTIONS = {
   ping: function () {
     var p = PropertiesService.getScriptProperties();
     var ai = { gemini: !!p.getProperty('GEMINI_API_KEY'), claude: !!p.getProperty('ANTHROPIC_API_KEY') };
-    return { app: 'ajunice-personal', schemaVersion: storedVersion_(), aiReady: ai.gemini || ai.claude, aiProviders: ai, features: ['custom', 'claude'] };
+    return { app: 'ajunice-personal', schemaVersion: storedVersion_(), aiReady: ai.gemini || ai.claude, aiProviders: ai, features: ['custom', 'claude', 'fast'] };
   },
 
   loadYear: function (b) {
@@ -233,20 +233,37 @@ function claude_(key, model, prompt, b) {
 /** Gemini */
 function gemini_(key, model, prompt, b) {
   model = model || PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  var started = Date.now();
+  var thinkOff = true; // 짧은 생활기록부 문장이라 깊게 생각할 필요가 없다: 생각을 줄이면 훨씬 빨라진다
   var send = function (m) {
-    return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { 'x-goog-api-key': key },
-      muteHttpExceptions: true,
-      payload: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: b.json
-          ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
-          : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) },
-      }),
-    });
+    var cfg = b.json
+      ? { temperature: Number(b.temperature) || 0.6, responseMimeType: 'application/json' }
+      : { temperature: b.temperature != null ? Number(b.temperature) : (b.task === 'spell' ? 0 : 0.4) };
+    // 2.5 세대는 생각 예산 0, 그 뒤 세대(3.x, flash-latest 등)는 생각 수준 low
+    if (thinkOff) cfg.thinkingConfig = /2\.5/.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: 'low' };
+    var once = function () {
+      try {
+        return UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+          method: 'post',
+          contentType: 'application/json',
+          headers: { 'x-goog-api-key': key },
+          muteHttpExceptions: true,
+          payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: cfg }),
+        });
+      } catch (e) {
+        // UrlFetch 자체 시간 초과(약 60초)
+        throw userError_('AI(Google)가 너무 오래 답하지 않아요. 잠시 뒤 다시 해 주세요.', 'AI_SLOW');
+      }
+    };
+    var r = once();
+    // 이 모델이 생각 설정을 모르면(400) 설정 없이 다시
+    if (r.getResponseCode() === 400 && thinkOff && /thinking/i.test(r.getContentText())) {
+      thinkOff = false; delete cfg.thinkingConfig; r = once();
+    }
+    return r;
   };
+  // 시간이 많이 지났으면 더 기다리지 않는다 (사이트는 100초까지 기다림)
+  var hasTime = function () { return Date.now() - started < 35000; };
   var res = send(model);
   // 모델이 없어졌으면(구글이 이름을 바꿈) 내 키로 쓸 수 있는 최신 Flash 모델을 찾아 다시 시도하고 기억해 둔다
   if (res.getResponseCode() === 404) {
@@ -258,11 +275,11 @@ function gemini_(key, model, prompt, b) {
     }
   }
   // 구글 서버가 붐비면(500·503) 잠깐 쉬고 다시, 그래도 안 되면 가벼운 Flash-Lite 모델로
-  for (var i = 0; i < 2 && /^(500|503)$/.test(String(res.getResponseCode())); i++) {
+  for (var i = 0; i < 2 && hasTime() && /^(500|503)$/.test(String(res.getResponseCode())); i++) {
     Utilities.sleep(2000 * (i + 1));
     res = send(model);
   }
-  if (/^(500|503)$/.test(String(res.getResponseCode())) && model !== 'gemini-flash-lite-latest') {
+  if (/^(500|503)$/.test(String(res.getResponseCode())) && hasTime() && model !== 'gemini-flash-lite-latest') {
     var lite = send('gemini-flash-lite-latest');
     if (lite.getResponseCode() === 200) { res = lite; model = 'gemini-flash-lite-latest'; }
   }

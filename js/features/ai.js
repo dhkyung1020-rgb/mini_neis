@@ -9,6 +9,7 @@ import { buildPrompt } from '../core/prompts.js';
 
 const isBusy = (e) => e.code === 'AI_BUSY' || (e.code === 'AI_ERROR' && /\((500|502|503|504|529)\)/.test(e.message || ''));
 const LEGACY_TASKS = ['polish', 'spell', 'draft', 'variant'];
+const fast = new WeakMap();    // 저장소 → 개인 스크립트가 빠른 AI 설정(생각 줄이기)을 쓰는지
 const support = new WeakMap(); // 저장소 → 개인 스크립트가 사이트 지시문(custom)을 받는지
 
 /** 처음 한 번 개인정보 안내 */
@@ -38,8 +39,8 @@ export async function callAi(store, task, payload) {
   try {
     const adapter = store.adapter;
     // 「아직 옛 코드」로 확인된 경우엔 매번 다시 확인 (그사이 새 버전으로 배포했을 수 있음)
-    if (adapter.ping && support.get(adapter) !== true) {
-      try { support.set(adapter, ((await adapter.ping()).features || []).includes('custom')); }
+    if (adapter.ping && (support.get(adapter) !== true || fast.get(adapter) !== true)) {
+      try { const f = (await adapter.ping()).features || []; support.set(adapter, f.includes('custom')); fast.set(adapter, f.includes('fast')); }
       catch { support.set(adapter, false); }
     }
     let send;
@@ -63,6 +64,10 @@ export async function callAi(store, task, payload) {
     }
     return r.text;
   } catch (e) {
+    if (e.code === 'NETWORK' && /늦어요/.test(e.message || '') && fast.get(store.adapter) === false) {
+      toast('AI 응답이 너무 늦어요. 개인 스크립트를 최신 코드로 바꾸면 AI가 훨씬 빨라져요. (사용 안내 3단계: 코드 붙여넣기 → 배포 관리 → ✏️ → 새 버전)', 'warn', 12000);
+      return null;
+    }
     toast(isBusy(e) ? 'AI 서버(Google)가 지금 너무 붐벼요. 1~2분 뒤 다시 해 주세요.' : (e.message || 'AI를 부르지 못했어요.'), e.code === 'QUOTA' || isBusy(e) ? 'warn' : 'error', 7000);
     return null;
   }
